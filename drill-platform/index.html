@@ -41,6 +41,7 @@
 
   main{flex:1; display:flex; min-height:0;}
   #stage{flex:1; position:relative; min-width:0; overflow:hidden;}
+  #viewport{position:absolute; inset:0;}
   #topology{position:absolute; inset:0; width:100%; height:100%;}
   #nodes{position:absolute; inset:0;}
   .node{position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column;
@@ -105,6 +106,31 @@
   footer{flex:0 0 24px; display:flex; align-items:center; justify-content:space-between; padding:0 16px;
     font-size:10px; color:#4d6f90; border-top:1px solid rgba(30,75,122,.5); background:rgba(4,14,27,.8);}
   @media (max-width:900px){ aside{width:280px; flex-basis:280px;} }
+  @media (max-width:760px){
+    #app{height:100dvh;}
+    header{height:46px; flex-basis:46px; padding:0 10px; gap:8px;}
+    h1{font-size:14px; letter-spacing:1px;}
+    .brand{gap:7px;} .brand .mark{width:28px; height:28px; font-size:12px;}
+    .scenario,.clock{display:none;}
+    .status-pill{font-size:10px; padding:3px 7px;}
+    main{flex-direction:column;}
+    #stage{flex:0 0 40vh; border-bottom:1px solid var(--line); overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;}
+    #viewport{width:900px;}
+    .node{width:70px; gap:2px;}
+    .node .box{min-width:0; padding:2px 4px; gap:2px;}
+    .node .ico{font-size:10px;} .node .lbl{font-size:7.5px;}
+    .node .sub{display:none;}
+    aside{width:100%; flex:1 1 auto; min-height:0; border-left:none;}
+    .side-head{padding:7px 10px 5px;} .side-head h2{font-size:12px;} .side-head p{display:none;}
+    .steps{padding:6px 8px; gap:5px;}
+    .step{padding:5px 7px;} .step .t{font-size:11px;} .step .s{font-size:9px;}
+    .logtitle{padding:6px 10px 3px; font-size:11px;}
+    .log{font-size:9.5px; padding:5px 6px;}
+    .side-foot{padding:7px 8px;}
+    .btn{padding:7px 0; font-size:11px;}
+    footer{display:none;}
+    .vtag{font-size:8px; padding:1px 4px;}
+  }
 </style>
 </head>
 <body>
@@ -122,8 +148,10 @@
 
   <main>
     <div id="stage">
-      <svg id="topology" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
-      <div id="nodes"></div>
+      <div id="viewport">
+        <svg id="topology" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+        <div id="nodes"></div>
+      </div>
     </div>
 
     <aside>
