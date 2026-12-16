@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工业控制系统攻防演示平台 · 场景1</title>
+<style>
+  :root{
+    --bg:#061324; --panel:#0a1c33; --line:#1e4b7a; --cyan:#39d0ff; --cyan-dim:#1b7fa8;
+    --text:#cfe8ff; --muted:#6f95b8; --red:#ff4d5e; --amber:#ffb020; --green:#35e08a;
+    --grid:rgba(57,208,255,.06);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;}
+  body{background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(30,110,180,.28), transparent 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size:100% 100%, 40px 40px, 40px 40px;}
+  #app{display:flex; flex-direction:column; height:100vh; min-height:640px;}
+
+  header{height:60px; flex:0 0 60px; display:flex; align-items:center; gap:18px; padding:0 20px;
+    background:linear-gradient(180deg, rgba(8,30,58,.96), rgba(6,19,36,.7));
+    border-bottom:1px solid var(--line); position:relative;}
+  header::after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px;
+    background:linear-gradient(90deg, transparent, var(--cyan), transparent); opacity:.6;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand .mark{width:34px; height:34px; border:1px solid var(--cyan); border-radius:6px;
+    display:flex; align-items:center; justify-content:center; color:var(--cyan);
+    font-weight:700; font-size:15px; box-shadow:0 0 12px rgba(57,208,255,.3) inset;}
+  h1{font-size:20px; letter-spacing:3px; font-weight:600;
+    background:linear-gradient(90deg,#eaf8ff,#7fdcff); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .scenario{margin-left:4px; padding:3px 10px; border:1px solid var(--cyan-dim); border-radius:4px;
+    font-size:12px; color:var(--cyan); background:rgba(57,208,255,.08);}
+  .spacer{flex:1;}
+  .clock{font-size:13px; color:var(--muted); letter-spacing:1px; font-variant-numeric:tabular-nums;}
+  .status-pill{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--green);
+    border:1px solid rgba(53,224,138,.35); background:rgba(53,224,138,.08); padding:4px 10px; border-radius:20px;}
+  .dot{width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green);}
+
+  main{flex:1; display:flex; min-height:0;}
+  #stage{flex:1; position:relative; min-width:0; overflow:hidden;}
+  #topology{position:absolute; inset:0; width:100%; height:100%;}
+  #nodes{position:absolute; inset:0;}
+  .node{position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column;
+    align-items:center; gap:4px; width:92px; cursor:default; user-select:none;}
+  .node .box{display:flex; align-items:center; gap:5px; padding:5px 8px; min-width:74px;
+    justify-content:center; background:rgba(10,34,62,.92); border:1px solid #2a5f92; border-radius:5px;
+    box-shadow:0 0 0 rgba(57,208,255,0); transition:all .35s ease;}
+  .node .ico{font-size:14px; line-height:1;}
+  .node .lbl{font-size:11px; white-space:nowrap; color:#bfe3ff; letter-spacing:.3px;}
+  .node .sub{font-size:9px; color:var(--muted); white-space:nowrap;}
+  .node.compromised .box{border-color:var(--red); background:rgba(70,12,24,.92);
+    box-shadow:0 0 14px rgba(255,77,94,.5); animation:pulse 1.4s infinite;}
+  .node.compromised .lbl{color:#ffb3ba;}
+  .node.target .box{border-color:var(--amber); box-shadow:0 0 14px rgba(255,176,32,.55);}
+  .node.clean .box{border-color:rgba(57,208,255,.25);}
+  @keyframes pulse{0%,100%{box-shadow:0 0 8px rgba(255,77,94,.35);}50%{box-shadow:0 0 20px rgba(255,77,94,.75);}}
+
+  .vtag{position:absolute; transform:translate(-50%,-50%); font-size:10px; padding:2px 6px;
+    border-radius:3px; white-space:nowrap; pointer-events:none; z-index:5; opacity:0; transition:opacity .4s;}
+  .vtag.show{opacity:1;}
+  .vtag.warn{color:#ffd4d8; background:rgba(120,16,28,.9); border:1px solid rgba(255,77,94,.6);}
+  .vtag.virus{color:#ffe2e5; background:rgba(150,10,30,.92); border:1px solid #ff4d5e; box-shadow:0 0 12px rgba(255,77,94,.5);}
+
+  aside{width:330px; flex:0 0 330px; display:flex; flex-direction:column; background:rgba(6,22,42,.92);
+    border-left:1px solid var(--line);}
+  .side-head{padding:12px 14px 8px; border-bottom:1px solid rgba(30,75,122,.6);}
+  .side-head h2{font-size:14px; letter-spacing:2px; color:var(--cyan); font-weight:600;}
+  .side-head p{font-size:10px; color:var(--muted); margin-top:4px;}
+  .steps{padding:10px 12px; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid rgba(30,75,122,.6);}
+  .step{display:flex; align-items:center; gap:8px; padding:7px 9px; border:1px solid rgba(42,95,146,.7);
+    border-radius:4px; background:rgba(10,34,62,.6); cursor:pointer; transition:all .2s;}
+  .step:hover{border-color:var(--cyan-dim); background:rgba(16,52,88,.75);}
+  .step.active{border-color:var(--cyan); box-shadow:0 0 0 1px rgba(57,208,255,.25) inset;}
+  .step .no{width:20px; height:20px; flex:0 0 20px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; font-size:11px; color:var(--muted); border:1px solid var(--cyan-dim);}
+  .step.done .no{background:rgba(255,77,94,.18); border-color:var(--red); color:#ff98a2;}
+  .step .txt{flex:1; min-width:0;}
+  .step .t{font-size:12px; color:#d6ecff;}
+  .step .s{font-size:10px; color:var(--muted); margin-top:2px;}
+  .step.done .s{color:#ff98a2;}
+  .step .flag{font-size:10px; padding:1px 6px; border-radius:8px; border:1px solid rgba(111,149,184,.4); color:var(--muted);}
+  .step.done .flag{color:var(--red); border-color:rgba(255,77,94,.5); background:rgba(255,77,94,.1);}
+  .logtitle{display:flex; align-items:center; gap:8px; padding:9px 14px 5px; font-size:12px; color:var(--cyan); letter-spacing:1px;}
+  .logtitle .bar{width:3px; height:12px; background:var(--cyan); box-shadow:0 0 6px var(--cyan);}
+  .logs{flex:1; overflow-y:auto; padding:2px 12px 8px; display:flex; flex-direction:column; gap:6px; scrollbar-width:thin;
+    scrollbar-color:#1e4b7a transparent;}
+  .logs::-webkit-scrollbar{width:5px;} .logs::-webkit-scrollbar-thumb{background:#1e4b7a; border-radius:3px;}
+  .log{border-left:2px solid var(--cyan-dim); background:rgba(10,34,62,.55); padding:6px 8px; border-radius:0 4px 4px 0;
+    font-size:10.5px; line-height:1.55; animation:fadein .35s ease;}
+  .log .ip{color:#8fbcdf;} .log .nm{color:#e6f5ff;} .log .info{color:var(--cyan);}
+  .log.bad{border-left-color:var(--red);} .log.bad .info{color:#ff98a2;}
+  @keyframes fadein{from{opacity:0; transform:translateY(4px);}to{opacity:1; transform:none;}}
+  .empty{color:#44617d; font-size:11px; padding:14px 8px; text-align:center;}
+
+  .side-foot{padding:10px 12px; display:flex; gap:8px; border-top:1px solid rgba(30,75,122,.6);}
+  .btn{flex:1; padding:8px 0; font-size:12px; letter-spacing:1px; color:#cfe8ff; background:rgba(12,42,74,.9);
+    border:1px solid #2a5f92; border-radius:4px; cursor:pointer; transition:all .2s; font-family:inherit;}
+  .btn:hover{border-color:var(--cyan); color:#fff; box-shadow:0 0 10px rgba(57,208,255,.25);}
+  .btn.primary{background:linear-gradient(180deg,#0f5f8f,#0a3c5e); border-color:var(--cyan-dim); color:#eaf8ff;}
+  .btn.danger{border-color:rgba(255,77,94,.5); color:#ff98a2;}
+  .btn.danger:hover{border-color:var(--red); box-shadow:0 0 10px rgba(255,77,94,.3);}
+  footer{flex:0 0 24px; display:flex; align-items:center; justify-content:space-between; padding:0 16px;
+    font-size:10px; color:#4d6f90; border-top:1px solid rgba(30,75,122,.5); background:rgba(4,14,27,.8);}
+  @media (max-width:900px){ aside{width:280px; flex-basis:280px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="mark">JFT</div>
+      <h1>工业控制系统攻防演示平台</h1>
+      <span class="scenario">场景 1 · 流程行业</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="status-pill"><span class="dot"></span><span>靶场在线 · OT-LAB</span></div>
+  </header>
+
+  <main>
+    <div id="stage">
+      <svg id="topology" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+      <div id="nodes"></div>
+    </div>
+
+    <aside>
+      <div class="side-head">
+        <h2>攻 击 详 细 过 程</h2>
+        <p>点击步骤回放 · 节点变红表示已失陷</p>
+      </div>
+      <div class="steps" id="steps"></div>
+      <div class="logtitle"><span class="bar"></span>攻击详细信息</div>
+      <div class="logs" id="logs"><div class="empty">暂无攻击记录</div></div>
+      <div class="side-foot">
+        <button class="btn primary" id="btnAuto">自动演示</button>
+        <button class="btn" id="btnRefresh">刷新</button>
+        <button class="btn danger" id="btnClear">一键清除</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span>吉孚唐 · 工业网络安全攻防演练虚拟平台　|　本平台为隔离靶场演示，所有攻击动作仅作用于 172.28.70.0/24 仿真环境</span>
+    <span id="footState">就绪</span>
+  </footer>
+</div>
+
+<script>
+/* ---------- 拓扑节点（按 940×560 画布坐标） ---------- */
+const NODES = [
+  {id:'internet',   label:'Internet',      sub:'攻击入口',   ico:'☁',  x:60,  y:60},
+  {id:'fw2',        label:'第二代防火墙',  sub:'IT 边界',    ico:'🛡', x:190, y:60},
+  {id:'office_sw',  label:'办公网交换机',  sub:'办公网',     ico:'🔀', x:330, y:110},
+  {id:'office_pc2', label:'办公电脑',      sub:'',           ico:'💻', x:150, y:155},
+  {id:'office_pc',  label:'办公网电脑',    sub:'',           ico:'💻', x:230, y:200},
+  {id:'mes',        label:'MES服务器',     sub:'',           ico:'🗄', x:400, y:210},
+  {id:'ftp',        label:'FTP服务器',     sub:'',           ico:'📁', x:485, y:130},
+  {id:'remote',     label:'远程运维机',    sub:'',           ico:'🔧', x:575, y:60},
+  {id:'ind_fw',     label:'工业防火墙',    sub:'IT/OT 边界', ico:'🧱', x:340, y:268},
+  {id:'sec_mgmt',   label:'安全管理平台',  sub:'',           ico:'📊', x:610, y:190},
+  {id:'ids',        label:'入侵检测',      sub:'',           ico:'👁', x:525, y:270},
+  {id:'audit',      label:'网络流量审计',  sub:'',           ico:'🧾', x:740, y:120},
+  {id:'term',       label:'终端安全卫士',  sub:'',           ico:'🛡', x:745, y:205},
+
+  {id:'ctrl_sw',    label:'控制网交换机',  sub:'控制网',     ico:'🔀', x:430, y:355},
+  {id:'op',         label:'操作员站',      sub:'',           ico:'🖥', x:215, y:315},
+  {id:'eng',        label:'工程师站',      sub:'',           ico:'🖥', x:215, y:405},
+  {id:'comm',       label:'通信站电脑',    sub:'',           ico:'💻', x:330, y:450},
+  {id:'hmi',        label:'HMI',           sub:'',           ico:'🖥', x:550, y:335},
+  {id:'scada',      label:'SCADA',         sub:'',           ico:'📈', x:690, y:330},
+  {id:'dcs',        label:'DCS',           sub:'',           ico:'🧩', x:820, y:395},
+  {id:'siemens',    label:'西门子PLC',     sub:'',           ico:'⚙', x:455, y:465},
+  {id:'schneider',  label:'施耐德M340',    sub:'',           ico:'⚙', x:565, y:480},
+  {id:'holly',      label:'和利时K-CU01',  sub:'',           ico:'⚙', x:680, y:480},
+  {id:'honeywell',  label:'霍尼韦尔C300',  sub:'',           ico:'⚙', x:790, y:480},
+  {id:'emerson',    label:'爱默生OCR1100', sub:'',           ico:'⚙', x:890, y:480}
+];
+const EDGES = [
+  ['internet','fw2'], ['fw2','office_sw'], ['office_sw','office_pc2'], ['office_sw','office_pc'],
+  ['office_sw','mes'], ['office_sw','ftp'], ['office_sw','remote'], ['office_sw','ind_fw'],
+  ['office_sw','sec_mgmt'], ['office_sw','ids'], ['office_sw','audit'], ['office_sw','term'],
+  ['ind_fw','ctrl_sw'], ['ctrl_sw','op'], ['ctrl_sw','eng'], ['ctrl_sw','comm'], ['ctrl_sw','hmi'],
+  ['ctrl_sw','siemens'], ['ctrl_sw','schneider'], ['ctrl_sw','holly'], ['ctrl_sw','honeywell'],
+  ['ctrl_sw','emerson'], ['ctrl_sw','scada'], ['scada','dcs'], ['hmi','scada']
+];
+
+/* ---------- 攻击剧本 ---------- */
+const STEPS = [
+  {
+    key:'step1', t:'第一步', s:'办公网电脑已攻击完成',
+    targets:['office_pc2','office_pc','mes','ftp','remote'],
+    logs:[
+      ['192.168.1.1',  '攻击操作设备', '成功连接', '开始执行办公网电脑攻击'],
+      ['192.168.10.21','OFFICE-PC',   '设置代理', '钓鱼邮件投递成功，植入远控代理'],
+      ['192.168.10.5', 'MES-SERVER',  '开始攻击', '利用弱口令复用凭据，横向移动'],
+      ['192.168.10.5', 'MES-SERVER',  '攻击完成', '获取生产数据库账号'],
+      ['192.168.10.8', 'FTP-SERVER',  '上传完成', '敏感工艺文件打包外传'],
+      ['192.168.10.1', '办公网交换机', '设置代理', '完成办公网跳板机部署']
+    ],
+    result:'办公网电脑已攻击完成'
+  },
+  {
+    key:'step2', t:'第二步', s:'通信站电脑已攻击完成',
+    targets:['office_sw','comm','ind_fw'],
+    logs:[
+      ['192.168.1.1',  '攻击操作设备', '开始攻击', '开始攻击工业防火墙策略端口'],
+      ['192.168.10.1', '办公网交换机', '上传完成', '反弹桥接通道建立'],
+      ['192.168.20.31','通信站电脑',   '开始攻击', '通过远程运维机下发远控载荷'],
+      ['192.168.20.31','通信站电脑',   '攻击完成', '取得通信站电脑控制权'],
+      ['192.168.20.31','通信站电脑',   '设置代理', '配置控制网横向代理']
+    ],
+    result:'通信站电脑已攻击完成'
+  },
+  {
+    key:'step3', t:'第三步', s:'攻击控制器 · 勒索病毒扩散',
+    targets:['ctrl_sw','op','eng','hmi','siemens','schneider','holly','honeywell','emerson','scada','dcs'],
+    logs:[
+      ['192.168.20.31','通信站电脑',   '开始攻击', '开始攻击控制网交换机'],
+      ['192.168.20.1', '控制网交换机', '攻击完成', '镜像端口配置被篡改'],
+      ['192.168.20.11','操作员站',     '攻击完成', '上位机监控进程被注入'],
+      ['192.168.20.12','工程师站',     '上传完成', '下装工具被替换为恶意版本'],
+      ['192.168.20.41','西门子PLC',    '攻击控制器', '未认证 Modbus 写寄存器，寄存器 40002 写入异常值'],
+      ['192.168.20.42','施耐德M340',   '攻击控制器', '联锁线圈被强制复位，ESD 失效'],
+      ['192.168.20.43','和利时K-CU01', '攻击控制器', '控制逻辑被篡改，模拟量输出异常'],
+      ['192.168.20.44','霍尼韦尔C300', '攻击控制器', '控制器诊断信息被屏蔽'],
+      ['192.168.20.45','爱默生OCR1100','攻击控制器', '回路设定值被改写'],
+      ['192.168.20.11','操作员站',     '勒索病毒',   '加密上位机历史库与组态文件'],
+      ['192.168.20.1', '控制网交换机', '勒索病毒',   '向控制网广播勒索载荷']
+    ],
+    result:'攻击控制器 · 勒索病毒'
+  }
+];
+const EXTRA_TAGS = [
+  {id:'tag_ctrl',  text:'攻击控制器', x:690, y:420, cls:'warn'},
+  {id:'tag_virus', text:'勒索病毒',   x:810, y:405, cls:'virus'},
+  {id:'tag_virus2',text:'勒索病毒',   x:575, y:300, cls:'virus'},
+  {id:'tag_ctrl2', text:'攻击控制器', x:560, y:420, cls:'warn'}
+];
+
+/* ---------- 构建拓扑 ---------- */
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('topology');
+const nodeLayer=document.getElementById('nodes');
+const pos={};
+NODES.forEach(n=>pos[n.id]={x:n.x, y:n.y});
+
+function el(tag, attrs){const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); return e;}
+
+function drawEdges(){
+  svg.innerHTML='';
+  const defs=el('defs',{});
+  defs.innerHTML='<filter id="glow"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+  svg.appendChild(defs);
+  EDGES.forEach(([a,b])=>{
+    const p1=pos[a], p2=pos[b];
+    const line=el('line',{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:'#1e4b7a','stroke-width':1.1,'stroke-opacity':.75});
+    line.dataset.a=a; line.dataset.b=b; line.classList.add('edge');
+    svg.appendChild(line);
+  });
+}
+function drawNodes(){
+  nodeLayer.innerHTML='';
+  NODES.forEach(n=>{
+    const d=document.createElement('div');
+    d.className='node'; d.id='n-'+n.id;
+    d.style.left=(100*n.x/1000)+'%'; d.style.top=(100*n.y/1000)+'%';
+    d.innerHTML=`<div class="box"><span class="ico">${n.ico}</span><span class="lbl">${n.label}</span></div>`+(n.sub?`<div class="sub">${n.sub}</div>`:'');
+    nodeLayer.appendChild(d);
+  });
+  EXTRA_TAGS.forEach(t=>{
+    const d=document.createElement('div');
+    d.className='vtag '+t.cls; d.id=t.id; d.textContent=t.text;
+    d.style.left=(100*t.x/1000)+'%'; d.style.top=(100*t.y/1000)+'%';
+    nodeLayer.appendChild(d);
+  });
+}
+drawEdges(); drawNodes();
+
+/* ---------- 侧栏步骤 ---------- */
+const stepsBox=document.getElementById('steps');
+const logsBox=document.getElementById('logs');
+const footState=document.getElementById('footState');
+let activeTimers=[]; let doneSteps=new Set();
+
+function renderSteps(){
+  stepsBox.innerHTML='';
+  STEPS.forEach((st,i)=>{
+    const d=document.createElement('div');
+    const done=doneSteps.has(st.key);
+    d.className='step'+(done?' done':'');
+    d.innerHTML=`<div class="no">${i+1}</div><div class="txt"><div class="t">${st.t}　${st.s}</div>
+      <div class="s">${done?st.result:'待执行'}</div></div><div class="flag">${done?'已完成':'未执行'}</div>`;
+    d.onclick=()=>{ clearTimers(); resetAll(false); runStep(i); };
+    stepsBox.appendChild(d);
+  });
+}
+function clearTimers(){activeTimers.forEach(t=>clearTimeout(t)); activeTimers=[];}
+function resetAll(clearSteps=true){
+  clearTimers();
+  document.querySelectorAll('.node').forEach(e=>e.classList.remove('compromised','target'));
+  document.querySelectorAll('.vtag').forEach(e=>e.classList.remove('show'));
+  document.querySelectorAll('.edge').forEach(e=>{e.setAttribute('stroke','#1e4b7a');e.setAttribute('stroke-width',1.1);e.setAttribute('stroke-opacity',.75);});
+  logsBox.innerHTML='<div class="empty">暂无攻击记录</div>';
+  if(clearSteps){doneSteps=new Set(); renderSteps();}
+  footState.textContent='就绪';
+}
+function addLog(ip,nm,status,info,bad=false){
+  if(logsBox.querySelector('.empty')) logsBox.innerHTML='';
+  const d=document.createElement('div');
+  d.className='log'+(bad?' bad':'');
+  d.innerHTML=`<div><span class="ip">IP：${ip}</span></div>
+    <div><span class="nm">名称：${nm}</span>　<span class="ip">时间状态：${status}</span></div>
+    <div><span class="info">攻击信息：${info}</span></div>`;
+  logsBox.appendChild(d);
+  logsBox.scrollTop=logsBox.scrollHeight;
+}
+function setNode(nodeId, compromised){
+  const n=document.getElementById('n-'+nodeId);
+  if(!n) return;
+  n.classList.toggle('compromised', !!compromised);
+  n.classList.toggle('target', !compromised);
+}
+function highlightEdges(targets){
+  document.querySelectorAll('.edge').forEach(e=>{
+    const hit=targets.includes(e.dataset.a)||targets.includes(e.dataset.b);
+    if(hit){e.setAttribute('stroke','#ff4d5e'); e.setAttribute('stroke-width',1.6); e.setAttribute('stroke-opacity',.85);}
+  });
+}
+function runStep(i){
+  const st=STEPS[i];
+  footState.textContent='执行中：'+st.t;
+  doneSteps.add(st.key); renderSteps();
+  // mark step active
+  [...stepsBox.children].forEach((c,ci)=>c.classList.toggle('active',ci===i));
+  st.targets.forEach(id=>setNode(id,true));
+  highlightEdges(st.targets);
+  st.logs.forEach((l,k)=>{
+    const t=setTimeout(()=>{
+      addLog(l[0],l[1],l[2],l[3], l[2].includes('攻击完成')||l[2].includes('攻击控制器')||l[2].includes('勒索'));
+    }, 420 + k*520);
+    activeTimers.push(t);
+  });
+  const doneAt=setTimeout(()=>{
+    if(i===2){ EXTRA_TAGS.forEach(t=>{const e=document.getElementById(t.id); if(e) e.classList.add('show');}); }
+    footState.textContent=st.result;
+  }, 420 + st.logs.length*520 + 150);
+  activeTimers.push(doneAt);
+}
+function autoDemo(){
+  clearTimers(); resetAll(true);
+  let delay=0;
+  STEPS.forEach((st,i)=>{
+    const t=setTimeout(()=>{
+      clearTimers(); resetAll(false);
+      runStep(i);
+    }, delay);
+    activeTimers.push(t);
+    delay += 420 + st.logs.length*520 + 1400;
+  });
+}
+
+document.getElementById('btnAuto').onclick=autoDemo;
+document.getElementById('btnClear').onclick=()=>{resetAll(true);};
+document.getElementById('btnRefresh').onclick=()=>{resetAll(true); updateClock();};
+
+/* ---------- 时钟 ---------- */
+const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
+function updateClock(){
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  document.getElementById('clock').textContent=
+    `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${WEEK[d.getDay()]} ${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}`;
+}
+updateClock(); setInterval(updateClock,1000);
+renderSteps();
+
+/* 支持 ?step=1/2/3&auto=1 直接定位，便于现场演示 */
+const q=new URLSearchParams(location.search);
+if(q.get('auto')==='1'){ setTimeout(autoDemo, 300); }
+else if(q.get('step')){ const i=Math.max(1,Math.min(3,parseInt(q.get('step'),10)))-1; setTimeout(()=>runStep(i),300); }
+</script>
+</body>
+</html>
