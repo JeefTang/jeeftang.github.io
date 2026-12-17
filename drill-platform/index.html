@@ -146,6 +146,9 @@
     border-top:1px solid var(--line); background:rgba(6,19,36,.9);}
   footer .okdot{width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green);}
   footer b{color:#bfe6ff; font-weight:500;}
+  footer .rellink{color:var(--cyan); text-decoration:none; border:1px solid rgba(57,208,255,.45);
+    border-radius:4px; padding:2px 8px; background:rgba(57,208,255,.08); white-space:nowrap;}
+  footer .rellink:hover{background:rgba(57,208,255,.2); border-color:var(--cyan);}
 
   /* scene animation */
   .flow{stroke-dasharray:14 20; animation:dashmove 1.3s linear infinite;}
@@ -378,6 +381,7 @@
     <span>当前步骤：<b id="footStep">—</b></span>
     <span>流程状态：<b id="footFlow">阀门开度 65% / 闸门关闭 / 流量 42 m³/s</b></span>
     <div class="spacer"></div>
+    <a class="rellink" href="https://js.hschina.com/" target="_blank" rel="noopener">相关链接：流体机械节能测算工具官网 ↗</a>
     <span>吉孚唐 · 工业网络安全攻防演练虚拟平台 · 都江堰灌区演示版</span>
   </footer>
 </div>
