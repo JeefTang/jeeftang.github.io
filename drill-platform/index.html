@@ -3,494 +3,866 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>工业控制系统攻防演示平台 · 场景1</title>
+<title>都江堰灌区 · AI 攻防演练演示</title>
 <style>
   :root{
-    --bg:#061324; --panel:#0a1c33; --line:#1e4b7a; --cyan:#39d0ff; --cyan-dim:#1b7fa8;
-    --text:#cfe8ff; --muted:#6f95b8; --red:#ff4d5e; --amber:#ffb020; --green:#35e08a;
+    --bg:#061324; --panel:#0a1c33; --panel2:#0c2440; --line:#1e4b7a; --cyan:#39d0ff; --cyan-dim:#1b7fa8;
+    --text:#cfe8ff; --muted:#6f95b8; --red:#ff4d5e; --amber:#ffb020; --green:#35e08a; --purple:#b58cff;
     --grid:rgba(57,208,255,.06);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
-  html,body{width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text);
-    font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;}
-  body{background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(30,110,180,.28), transparent 60%),
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  html,body{width:100%; height:100%; overflow:hidden; background:#04101f; color:var(--text);
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; font-size:13px;}
+  #app{display:flex; flex-direction:column; height:100vh; min-height:640px; background:var(--bg);
+    background-image:radial-gradient(ellipse at 50% 0%, rgba(30,110,180,.22), transparent 60%),
+      linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
     background-size:100% 100%, 40px 40px, 40px 40px;}
-  #app{display:flex; flex-direction:column; height:100vh; min-height:640px;}
 
-  header{height:60px; flex:0 0 60px; display:flex; align-items:center; gap:18px; padding:0 20px;
-    background:linear-gradient(180deg, rgba(8,30,58,.96), rgba(6,19,36,.7));
-    border-bottom:1px solid var(--line); position:relative;}
-  header::after{content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px;
-    background:linear-gradient(90deg, transparent, var(--cyan), transparent); opacity:.6;}
-  .brand{display:flex; align-items:center; gap:12px;}
-  .brand .mark{width:34px; height:34px; border:1px solid var(--cyan); border-radius:6px;
-    display:flex; align-items:center; justify-content:center; color:var(--cyan);
-    font-weight:700; font-size:15px; box-shadow:0 0 12px rgba(57,208,255,.3) inset;}
-  h1{font-size:20px; letter-spacing:3px; font-weight:600;
+  header{height:58px; flex:0 0 58px; display:flex; align-items:center; gap:14px; padding:0 18px;
+    background:linear-gradient(180deg, rgba(8,30,58,.96), rgba(6,19,36,.75)); border-bottom:1px solid var(--line);}
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .mark{width:32px; height:32px; border:1px solid var(--cyan); border-radius:6px; display:flex; align-items:center;
+    justify-content:center; color:var(--cyan); font-weight:700; font-size:14px; box-shadow:0 0 12px rgba(57,208,255,.3) inset;}
+  h1{font-size:18px; letter-spacing:2px; font-weight:600; white-space:nowrap;
     background:linear-gradient(90deg,#eaf8ff,#7fdcff); -webkit-background-clip:text; background-clip:text; color:transparent;}
-  .scenario{margin-left:4px; padding:3px 10px; border:1px solid var(--cyan-dim); border-radius:4px;
-    font-size:12px; color:var(--cyan); background:rgba(57,208,255,.08);}
+  .tag{border:1px solid var(--cyan-dim); color:var(--cyan); background:rgba(57,208,255,.08);
+    padding:3px 8px; border-radius:4px; font-size:11px; white-space:nowrap;}
+  .tag.new{border-color:rgba(181,140,255,.6); color:#d9c6ff; background:rgba(181,140,255,.12);}
+  .tag.local{border-color:rgba(53,224,138,.4); color:#9df3c8; background:rgba(53,224,138,.08);}
   .spacer{flex:1;}
-  .clock{font-size:13px; color:var(--muted); letter-spacing:1px; font-variant-numeric:tabular-nums;}
-  .status-pill{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--green);
-    border:1px solid rgba(53,224,138,.35); background:rgba(53,224,138,.08); padding:4px 10px; border-radius:20px;}
-  .dot{width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green);}
+  .clock{font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;}
 
   main{flex:1; display:flex; min-height:0;}
-  #stage{flex:1; position:relative; min-width:0; overflow:hidden;}
-  #viewport{position:absolute; inset:0;}
-  #topology{position:absolute; inset:0; width:100%; height:100%;}
-  #nodes{position:absolute; inset:0;}
-  .node{position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column;
-    align-items:center; gap:4px; width:92px; cursor:default; user-select:none;}
-  .node .box{display:flex; align-items:center; gap:5px; padding:5px 8px; min-width:74px;
-    justify-content:center; background:rgba(10,34,62,.92); border:1px solid #2a5f92; border-radius:5px;
-    box-shadow:0 0 0 rgba(57,208,255,0); transition:all .35s ease;}
-  .node .ico{font-size:14px; line-height:1;}
-  .node .lbl{font-size:11px; white-space:nowrap; color:#bfe3ff; letter-spacing:.3px;}
+  #left{flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; padding:10px 0 8px 12px; gap:8px;}
+  .card{background:rgba(9,27,49,.86); border:1px solid var(--line); border-radius:8px; position:relative; overflow:hidden;}
+  #sceneWrap{flex:1.15; min-height:210px;}
+  #sceneWrap .cap{position:absolute; left:12px; top:8px; font-size:12px; color:var(--muted); letter-spacing:1px; z-index:3;}
+  #scene{width:100%; height:100%; display:block;}
+
+  .alarm{position:absolute; left:50%; top:8px; transform:translateX(-50%); z-index:5;
+    padding:4px 14px; border-radius:16px; font-size:12px; font-weight:700; letter-spacing:.5px;
+    background:rgba(255,77,94,.16); border:1px solid rgba(255,77,94,.7); color:#ffd0d5; display:none;
+    animation:alarmPulse 1s infinite;}
+  .alarm.show{display:block;}
+  .alarm.info{background:rgba(57,208,255,.14); border-color:rgba(57,208,255,.6); color:#c9f1ff; animation:none;}
+  .alarm.ok{background:rgba(53,224,138,.12); border-color:rgba(53,224,138,.55); color:#b8f7d8; animation:none;}
+  @keyframes alarmPulse{50%{box-shadow:0 0 18px rgba(255,77,94,.55);}}
+
+  .phasebar{display:flex; gap:6px; align-items:center; padding:8px 12px;}
+  .ph{flex:1; display:flex; align-items:center; gap:8px; padding:6px 10px; border:1px solid rgba(57,208,255,.18);
+    border-radius:6px; background:rgba(10,34,62,.55); font-size:12px; color:var(--muted); transition:all .3s;}
+  .ph .num{width:18px; height:18px; border-radius:50%; border:1px solid currentColor; display:flex; align-items:center;
+    justify-content:center; font-size:10px;}
+  .ph.active{color:#eaf8ff; border-color:var(--cyan); background:rgba(57,208,255,.12); box-shadow:0 0 12px rgba(57,208,255,.2) inset;}
+  .ph.attack.active{color:#ffb3ba; border-color:var(--red); background:rgba(255,77,94,.13);}
+  .ph.defense.active{color:#9ee9ff; border-color:var(--cyan);}
+  .ph.recover.active{color:#a7f5cd; border-color:var(--green); background:rgba(53,224,138,.1);}
+
+  #topoWrap{flex:1; min-height:175px;}
+  #topoWrap .cap{position:absolute; left:12px; top:8px; font-size:12px; color:var(--muted); letter-spacing:1px; z-index:3;}
+  #topoBox{position:absolute; inset:26px 10px 6px 10px;}
+  #topoSvg{position:absolute; inset:0; width:100%; height:100%;}
+  .node{position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:2px;
+    width:112px; text-align:center; transition:all .35s;}
+  .node .box{display:flex; align-items:center; gap:4px; padding:4px 8px; background:rgba(10,34,62,.94);
+    border:1px solid #2a5f92; border-radius:5px; transition:all .35s; white-space:nowrap;}
+  .node .ico{font-size:13px; line-height:1;}
+  .node .lbl{font-size:11px; color:#bfe3ff;}
   .node .sub{font-size:9px; color:var(--muted); white-space:nowrap;}
-  .node.compromised .box{border-color:var(--red); background:rgba(70,12,24,.92);
-    box-shadow:0 0 14px rgba(255,77,94,.5); animation:pulse 1.4s infinite;}
+  .node.compromised .box{border-color:var(--red); background:rgba(70,12,24,.94); box-shadow:0 0 14px rgba(255,77,94,.5);}
   .node.compromised .lbl{color:#ffb3ba;}
-  .node.target .box{border-color:var(--amber); box-shadow:0 0 14px rgba(255,176,32,.55);}
-  .node.clean .box{border-color:rgba(57,208,255,.25);}
-  .node.defended .box{border-color:var(--green); background:rgba(8,54,34,.92);
-    box-shadow:0 0 14px rgba(53,224,138,.45);}
-  .node.defended .lbl{color:#b9ffd8;}
-  @keyframes pulse{0%,100%{box-shadow:0 0 8px rgba(255,77,94,.35);}50%{box-shadow:0 0 20px rgba(255,77,94,.75);}}
+  .node.defended .box{border-color:var(--green); background:rgba(8,54,34,.94); box-shadow:0 0 12px rgba(53,224,138,.35);}
+  .node.defended .lbl{color:#a7f5cd;}
+  .node.attacker .box{border-color:rgba(255,77,94,.7); background:rgba(60,12,22,.9);}
+  .node.pulse .box{animation:nodePulse .9s infinite;}
+  @keyframes nodePulse{50%{box-shadow:0 0 22px rgba(255,77,94,.85);}}
 
-  .vtag{position:absolute; transform:translate(-50%,-50%); font-size:10px; padding:2px 6px;
-    border-radius:3px; white-space:nowrap; pointer-events:none; z-index:5; opacity:0; transition:opacity .4s;}
-  .vtag.show{opacity:1;}
-  .vtag.warn{color:#ffd4d8; background:rgba(120,16,28,.9); border:1px solid rgba(255,77,94,.6);}
-  .vtag.virus{color:#ffe2e5; background:rgba(150,10,30,.92); border:1px solid #ff4d5e; box-shadow:0 0 12px rgba(255,77,94,.5);}
-  .vtag.def{color:#d9ffe9; background:rgba(8,70,40,.92); border:1px solid rgba(53,224,138,.6); box-shadow:0 0 12px rgba(53,224,138,.35);}
+  #right{width:430px; flex:0 0 430px; display:flex; flex-direction:column; min-height:0; padding:10px 12px 8px 8px; gap:8px;}
+  .agents{display:flex; gap:8px; flex:0 0 auto;}
+  .agent{flex:1; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:rgba(9,27,49,.86); min-width:0;}
+  .agent.red{border-color:rgba(255,77,94,.45);}
+  .agent.blue{border-color:rgba(57,208,255,.45);}
+  .agent .hd{display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700;}
+  .agent.red .hd{color:#ff9aa4;} .agent.blue .hd{color:#7fdcff;}
+  .agent .st{font-size:10px; margin-left:auto; color:var(--muted); font-weight:400;}
+  .agent .desc{font-size:11px; color:var(--muted); margin-top:4px; line-height:1.5; height:33px; overflow:hidden;}
+  .agent .kb{font-size:10px; margin-top:4px; color:#8fd7b8;}
+  .dot2{width:7px; height:7px; border-radius:50%; background:var(--muted);}
+  .agent.red .dot2.on{background:var(--red); box-shadow:0 0 8px var(--red);}
+  .agent.blue .dot2.on{background:var(--cyan); box-shadow:0 0 8px var(--cyan);}
 
-  aside{width:330px; flex:0 0 330px; display:flex; flex-direction:column; background:rgba(6,22,42,.92);
-    border-left:1px solid var(--line);}
-  .side-head{padding:12px 14px 8px; border-bottom:1px solid rgba(30,75,122,.6);}
-  .side-head h2{font-size:14px; letter-spacing:2px; color:var(--cyan); font-weight:600;}
-  .side-head p{font-size:10px; color:var(--muted); margin-top:4px;}
-  .mode-tabs{display:flex; gap:6px; margin-top:8px;}
-  .mode-btn{flex:1; padding:5px 0; font-size:11px; letter-spacing:1px; font-family:inherit; cursor:pointer;
-    color:var(--muted); background:rgba(10,34,62,.6); border:1px solid rgba(42,95,146,.7); border-radius:4px;}
-  .mode-btn.active{color:#fff; border-color:var(--red); background:rgba(255,77,94,.12);}
-  body.defense .mode-btn.active[data-mode="attack"]{color:var(--muted); border-color:rgba(42,95,146,.7); background:rgba(10,34,62,.6);}
-  body.defense .mode-btn.active[data-mode="defense"]{color:#eafff2; border-color:var(--green); background:rgba(53,224,138,.14);}
-  .steps{padding:10px 12px; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid rgba(30,75,122,.6);}
-  .step{display:flex; align-items:center; gap:8px; padding:7px 9px; border:1px solid rgba(42,95,146,.7);
-    border-radius:4px; background:rgba(10,34,62,.6); cursor:pointer; transition:all .2s;}
-  .step:hover{border-color:var(--cyan-dim); background:rgba(16,52,88,.75);}
-  .step.active{border-color:var(--cyan); box-shadow:0 0 0 1px rgba(57,208,255,.25) inset;}
-  .step .no{width:20px; height:20px; flex:0 0 20px; border-radius:50%; display:flex; align-items:center;
-    justify-content:center; font-size:11px; color:var(--muted); border:1px solid var(--cyan-dim);}
-  .step.done .no{background:rgba(255,77,94,.18); border-color:var(--red); color:#ff98a2;}
-  .step .txt{flex:1; min-width:0;}
-  .step .t{font-size:12px; color:#d6ecff;}
-  .step .s{font-size:10px; color:var(--muted); margin-top:2px;}
-  .step.done .s{color:#ff98a2;}
-  .step .flag{font-size:10px; padding:1px 6px; border-radius:8px; border:1px solid rgba(111,149,184,.4); color:var(--muted);}
-  .step.done .flag{color:var(--red); border-color:rgba(255,77,94,.5); background:rgba(255,77,94,.1);}
-  body.defense .step.done .no{background:rgba(53,224,138,.16); border-color:var(--green); color:#9af2c0;}
-  body.defense .step.done .s{color:#9af2c0;}
-  body.defense .step.done .flag{color:#9af2c0; border-color:rgba(53,224,138,.5); background:rgba(53,224,138,.1);}
-  .logtitle{display:flex; align-items:center; gap:8px; padding:9px 14px 5px; font-size:12px; color:var(--cyan); letter-spacing:1px;}
-  .logtitle .bar{width:3px; height:12px; background:var(--cyan); box-shadow:0 0 6px var(--cyan);}
-  .logs{flex:1; overflow-y:auto; padding:2px 12px 8px; display:flex; flex-direction:column; gap:6px; scrollbar-width:thin;
-    scrollbar-color:#1e4b7a transparent;}
-  .logs::-webkit-scrollbar{width:5px;} .logs::-webkit-scrollbar-thumb{background:#1e4b7a; border-radius:3px;}
-  .log{border-left:2px solid var(--cyan-dim); background:rgba(10,34,62,.55); padding:6px 8px; border-radius:0 4px 4px 0;
-    font-size:10.5px; line-height:1.55; animation:fadein .35s ease;}
-  .log .ip{color:#8fbcdf;} .log .nm{color:#e6f5ff;} .log .info{color:var(--cyan);}
-  .log.bad{border-left-color:var(--red);} .log.bad .info{color:#ff98a2;}
-  @keyframes fadein{from{opacity:0; transform:translateY(4px);}to{opacity:1; transform:none;}}
-  .empty{color:#44617d; font-size:11px; padding:14px 8px; text-align:center;}
+  .btnrow{display:flex; gap:6px; flex-wrap:wrap; flex:0 0 auto;}
+  button{font-family:inherit; cursor:pointer; border-radius:6px; border:1px solid var(--cyan-dim);
+    background:rgba(57,208,255,.1); color:#cdefff; padding:7px 10px; font-size:12px; transition:all .2s; white-space:nowrap;}
+  button:hover{background:rgba(57,208,255,.2); border-color:var(--cyan);}
+  button.primary{background:linear-gradient(180deg, rgba(255,77,94,.28), rgba(255,77,94,.12)); border-color:rgba(255,77,94,.65); color:#ffd7db;}
+  button.primary:hover{background:rgba(255,77,94,.3);}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  button.ghost{border-color:#274a6d; background:rgba(10,34,62,.5); color:#9fc4e2;}
 
-  .side-foot{padding:10px 12px; display:flex; gap:8px; border-top:1px solid rgba(30,75,122,.6);}
-  .btn{flex:1; padding:8px 0; font-size:12px; letter-spacing:1px; color:#cfe8ff; background:rgba(12,42,74,.9);
-    border:1px solid #2a5f92; border-radius:4px; cursor:pointer; transition:all .2s; font-family:inherit;}
-  .btn:hover{border-color:var(--cyan); color:#fff; box-shadow:0 0 10px rgba(57,208,255,.25);}
-  .btn.primary{background:linear-gradient(180deg,#0f5f8f,#0a3c5e); border-color:var(--cyan-dim); color:#eaf8ff;}
-  .btn.danger{border-color:rgba(255,77,94,.5); color:#ff98a2;}
-  .btn.danger:hover{border-color:var(--red); box-shadow:0 0 10px rgba(255,77,94,.3);}
-  footer{flex:0 0 24px; display:flex; align-items:center; justify-content:space-between; padding:0 16px;
-    font-size:10px; color:#4d6f90; border-top:1px solid rgba(30,75,122,.5); background:rgba(4,14,27,.8);}
-  @media (max-width:900px){ aside{width:280px; flex-basis:280px;} }
-  @media (max-width:760px){
-    #app{height:100dvh;}
-    header{height:46px; flex-basis:46px; padding:0 10px; gap:8px;}
-    h1{font-size:14px; letter-spacing:1px;}
-    .brand{gap:7px;} .brand .mark{width:28px; height:28px; font-size:12px;}
-    .scenario,.clock{display:none;}
-    .status-pill{font-size:10px; padding:3px 7px;}
-    main{flex-direction:column;}
-    #stage{flex:0 0 40vh; border-bottom:1px solid var(--line); overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch;}
-    #viewport{width:900px;}
-    .node{width:70px; gap:2px;}
-    .node .box{min-width:0; padding:2px 4px; gap:2px;}
-    .node .ico{font-size:10px;} .node .lbl{font-size:7.5px;}
-    .node .sub{display:none;}
-    aside{width:100%; flex:1 1 auto; min-height:0; border-left:none;}
-    .side-head{padding:7px 10px 5px;} .side-head h2{font-size:12px;} .side-head p{display:none;}
-    .steps{padding:6px 8px; gap:5px;}
-    .step{padding:5px 7px;} .step .t{font-size:11px;} .step .s{font-size:9px;}
-    .logtitle{padding:6px 10px 3px; font-size:11px;}
-    .log{font-size:9.5px; padding:5px 6px;}
-    .side-foot{padding:7px 8px;}
-    .btn{padding:7px 0; font-size:11px;}
-    footer{display:none;}
-    .vtag{font-size:8px; padding:1px 4px;}
-  }
+  #stepsWrap{flex:0 0 auto; max-height:146px; overflow:auto; border:1px solid var(--line); border-radius:8px; background:rgba(9,27,49,.86);}
+  .step{display:flex; gap:8px; padding:6px 10px; border-bottom:1px solid rgba(30,75,122,.35); cursor:pointer; align-items:flex-start;}
+  .step:last-child{border-bottom:none;}
+  .step:hover{background:rgba(57,208,255,.06);}
+  .step .id{font-size:10px; color:var(--muted); width:44px; flex:0 0 44px; padding-top:1px; letter-spacing:.5px;}
+  .step .tx{font-size:11.5px; color:#bddef5; line-height:1.45;}
+  .step.a .id{color:#ff8c97;} .step.d .id{color:#6fd2ff;}
+  .step.done .tx{color:#8fa8be;}
+  .step.active{background:rgba(57,208,255,.1);}
+  .step.active .tx{color:#eaf8ff;}
+
+  #outWrap{flex:1; min-height:120px; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:8px;
+    background:rgba(8,22,41,.92); overflow:hidden;}
+  #outHead{flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:7px 10px; border-bottom:1px solid rgba(30,75,122,.5);
+    font-size:11.5px; color:var(--muted);}
+  #outHead b{color:#bfe6ff; font-weight:600;}
+  #outBody{flex:1; overflow:auto; padding:10px 12px; font-size:12px; line-height:1.65;}
+  #outBody pre{white-space:pre-wrap; word-break:break-word; font-family:inherit; color:#d3e9fb;}
+  .hint{color:var(--muted); font-size:11.5px; line-height:1.7;}
+  .kbcue{font-size:10.5px; color:#8fd7b8; margin-bottom:8px; border-left:2px solid rgba(53,224,138,.5); padding-left:8px;}
+  .kbcard{border:1px solid rgba(57,208,255,.25); border-left:3px solid var(--cyan); border-radius:5px;
+    background:rgba(12,36,64,.72); padding:8px 10px; margin-bottom:8px; animation:fadeUp .35s ease both;}
+  .kbcard.red{border-left-color:var(--red); border-color:rgba(255,77,94,.22);}
+  .kbcard .t{font-size:12px; font-weight:700; color:#eaf8ff; display:flex; gap:8px; align-items:center;}
+  .kbcard .idtag{font-size:9.5px; font-weight:400; color:#8fd7b8; border:1px solid rgba(53,224,138,.35); padding:0 4px; border-radius:3px;}
+  .kbcard .b{font-size:11.5px; color:#b6d8f0; margin-top:5px; line-height:1.65; white-space:pre-wrap;}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  footer{flex:0 0 32px; display:flex; align-items:center; gap:14px; padding:0 16px; font-size:11px; color:var(--muted);
+    border-top:1px solid var(--line); background:rgba(6,19,36,.9);}
+  footer .okdot{width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green);}
+  footer b{color:#bfe6ff; font-weight:500;}
+
+  /* scene animation */
+  .flow{stroke-dasharray:14 20; animation:dashmove 1.3s linear infinite;}
+  @keyframes dashmove{to{stroke-dashoffset:-68;}}
+  #scene.surge .flow{animation-duration:.32s; stroke:#ffffff;}
+  #scene.fast .flow{animation-duration:.55s;}
+  #gateLeaf{transition:transform .7s ease;}
+  #scene.gateopen #gateLeaf{transform:translateY(-42px);}
+  #valveG{transition:opacity .4s;}
+  #scene.valvefrozen #valveG{opacity:.35; filter:grayscale(1);}
+  #scene.valvefrozen #valveSpin{animation:spin 2.4s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #scene .lbl{font-size:11px; fill:#3c5f56; letter-spacing:.5px;}
+  #scene .lbl2{font-size:10px; fill:#2e4d47;}
+  #waterText{font-size:12px; font-weight:700; fill:#1d6a8a;}
+  #scene.surge #waterText{fill:#d43a4a;}
+  #scenePhase{position:absolute; right:12px; top:8px; z-index:4; font-size:11px; padding:3px 10px; border-radius:12px;
+    border:1px solid rgba(57,208,255,.4); background:rgba(6,19,36,.7); color:#8fdcff;}
+  #scenePhase.attack{border-color:rgba(255,77,94,.6); color:#ffa8b0;}
+  #scenePhase.defense{border-color:rgba(57,208,255,.7); color:#8fdcff;}
+  #scenePhase.recover{border-color:rgba(53,224,138,.6); color:#9df3c8;}
+
+  #modal{position:fixed; inset:0; background:rgba(2,8,16,.72); display:none; align-items:center; justify-content:center; z-index:50;}
+  #modal.show{display:flex;}
+  .modalBox{width:min(760px, 92vw); max-height:86vh; display:flex; flex-direction:column; background:#0a1c33; border:1px solid var(--line);
+    border-radius:10px; box-shadow:0 20px 60px rgba(0,0,0,.6); overflow:hidden;}
+  .modalHd{display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line);}
+  .modalHd b{color:#eaf8ff; font-size:14px;}
+  .modalBd{flex:1; overflow:auto; padding:14px 18px; font-size:12.5px; line-height:1.75; white-space:pre-wrap; color:#d3e9fb;}
+  .modalFt{display:flex; gap:8px; justify-content:flex-end; padding:10px 16px; border-top:1px solid var(--line);}
+  ::-webkit-scrollbar{width:7px; height:7px;} ::-webkit-scrollbar-thumb{background:#1e4b7a; border-radius:4px;}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <div class="brand">
-      <div class="mark">JFT</div>
-      <h1>工业控制系统攻防演示平台</h1>
-      <span class="scenario">场景 1 · 流程行业</span>
-    </div>
+    <div class="brand"><div class="mark">堰</div><h1>都江堰灌区 · AI 攻防演练演示</h1></div>
+    <span class="tag new">AI 攻防 · 红蓝智能体自主对抗</span>
+    <span class="tag local" id="kbBadge">本地知识库 v1.0 · 0 云端调用</span>
     <div class="spacer"></div>
-    <div class="clock" id="clock">--:--:--</div>
-    <div class="status-pill"><span class="dot"></span><span>靶场在线 · OT-LAB</span></div>
+    <span class="clock" id="clock">--:--:--</span>
   </header>
 
   <main>
-    <div id="stage">
-      <div id="viewport">
-        <svg id="topology" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
-        <div id="nodes"></div>
+    <div id="left">
+      <div class="card" id="sceneWrap">
+        <div class="cap">灌区实景演示区 · 都江堰渠首 — 灌区干渠</div>
+        <div id="scenePhase">当前阶段：正常</div>
+        <div class="alarm" id="alarm">检测到异常指令</div>
+        <svg id="scene" viewBox="0 0 900 340" preserveAspectRatio="xMidYMid slice" aria-label="都江堰灌区实景">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#9fd0e6"/><stop offset="1" stop-color="#dcefe3"/>
+            </linearGradient>
+            <linearGradient id="mtn" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7fb3a2"/><stop offset="1" stop-color="#a9cfbd"/>
+            </linearGradient>
+            <linearGradient id="mtn2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#9cc4b4"/><stop offset="1" stop-color="#c2dfd0"/>
+            </linearGradient>
+            <linearGradient id="river" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#5fb6dc"/><stop offset="1" stop-color="#8ad4ee"/>
+            </linearGradient>
+            <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7cc48a"/><stop offset="1" stop-color="#4f9c6b"/>
+            </linearGradient>
+          </defs>
+
+          <!-- 天与山 -->
+          <rect width="900" height="340" fill="url(#sky)"/>
+          <path d="M0 96 L90 42 L170 88 L250 30 L330 86 L420 20 L510 84 L600 46 L690 92 L780 38 L870 88 L900 70 L900 150 L0 150 Z" fill="url(#mtn2)"/>
+          <path d="M0 118 L80 78 L150 112 L220 66 L300 116 L390 64 L470 114 L560 80 L650 120 L740 72 L820 118 L900 96 L900 170 L0 170 Z" fill="url(#mtn)"/>
+          <path d="M420 20 L440 34 L452 28 L470 40 L478 34" stroke="#ffffff" stroke-width="3" fill="none" opacity=".75"/>
+          <text x="436" y="54" class="lbl2" fill="#4d6b62">青城山</text>
+
+          <!-- 岷江来水 -->
+          <path d="M0 98 C70 104 120 118 168 132 L236 148 L468 148 L468 190 L236 190 C180 176 110 166 0 160 Z" fill="url(#river)"/>
+          <path class="flow" d="M0 128 C80 132 140 146 236 166 L468 166" stroke="#e6f8ff" stroke-width="2.6" fill="none" opacity=".85"/>
+
+          <!-- 鱼嘴 -->
+          <polygon points="196,132 236,148 250,143 218,128" fill="#cfe4d4" stroke="#93b8a4" stroke-width="1.5"/>
+          <text x="186" y="124" class="lbl">鱼嘴</text>
+          <text x="186" y="137" class="lbl2">分水堤</text>
+
+          <!-- 飞沙堰 -->
+          <rect x="292" y="130" width="16" height="60" fill="#d6e7da" stroke="#93b8a4" stroke-width="1"/>
+          <text x="272" y="124" class="lbl">飞沙堰</text>
+
+          <!-- 宝瓶口 -->
+          <path d="M446 116 L466 132 L466 198 L446 214 Z" fill="#5f8f7e"/>
+          <path d="M486 116 L466 132 L466 198 L486 214 Z" fill="#5f8f7e"/>
+          <text x="440" y="228" class="lbl">宝瓶口</text>
+
+          <!-- 灌区干渠 -->
+          <rect x="466" y="146" width="434" height="48" fill="#a8dcee"/>
+          <rect x="466" y="140" width="434" height="8" fill="#d9ecdf"/>
+          <rect x="466" y="190" width="434" height="8" fill="#d9ecdf"/>
+          <path class="flow" d="M470 170 H 900" stroke="#e6f8ff" stroke-width="3" fill="none" opacity=".9"/>
+
+          <!-- 灌区农田 -->
+          <rect x="470" y="204" width="430" height="136" fill="url(#field)"/>
+          <g stroke="#2f7350" stroke-width="1" opacity=".5">
+            <path d="M470 236 H900 M470 268 H900 M470 300 H900 M470 332 H900"/>
+            <path d="M520 204 V340 M580 204 V340 M640 204 V340 M700 204 V340 M760 204 V340 M820 204 V340 M880 204 V340"/>
+          </g>
+          <text x="480" y="258" class="lbl" fill="#1e5038">灌区农田</text>
+          <text x="480" y="274" class="lbl2" fill="#2b6a4a">水稻 / 制种基地</text>
+
+          <!-- 闸门 -->
+          <g id="gateG">
+            <rect x="628" y="104" width="6" height="96" fill="#6a7f8c"/>
+            <rect x="666" y="104" width="6" height="96" fill="#6a7f8c"/>
+            <rect x="626" y="100" width="48" height="8" fill="#7d939f"/>
+            <g id="gateLeaf">
+              <rect x="636" y="112" width="28" height="60" rx="2" fill="#b9c9d2" stroke="#5f727e" stroke-width="2"/>
+              <path d="M636 126 H664 M636 142 H664 M636 158 H664" stroke="#7d929e" stroke-width="2"/>
+            </g>
+            <text x="622" y="216" class="lbl">节制闸</text>
+            <text x="622" y="229" class="lbl2" id="gateState">闸门：关闭</text>
+          </g>
+
+          <!-- 阀门 -->
+          <g id="valveG">
+            <rect x="742" y="158" width="14" height="24" fill="#b9c9d2" stroke="#5f727e" stroke-width="2"/>
+            <polygon points="756,158 780,166 780,174 756,182" fill="#b9c9d2" stroke="#5f727e" stroke-width="2"/>
+            <rect x="758" y="146" width="5" height="16" fill="#7d939f"/>
+            <g id="valveSpin" style="transform-origin:760px 144px;">
+              <rect x="748" y="140" width="24" height="5" rx="2" fill="#e0b04a" stroke="#8a6a1f" stroke-width="1"/>
+            </g>
+            <text x="742" y="212" class="lbl">调节阀</text>
+            <text x="742" y="225" class="lbl2" id="valveState">阀门：开度 65%</text>
+          </g>
+
+          <!-- 流量计 -->
+          <g>
+            <rect x="826" y="146" width="16" height="48" rx="3" fill="#0f2f4a" stroke="#39d0ff" stroke-width="1.5"/>
+            <text x="800" y="138" class="lbl2" fill="#2e4d47">流量计</text>
+            <text id="waterText" x="800" y="236">42 m³/s</text>
+          </g>
+
+          <!-- 上游水位 -->
+          <text x="18" y="118" class="lbl" fill="#2e5c55">岷江来水</text>
+          <text x="18" y="145" class="lbl2" fill="#34655c">水位正常</text>
+        </svg>
+      </div>
+
+      <div class="card phasebar" id="phasebar">
+        <div class="ph" data-ph="normal"><span class="num">1</span>正常态 · 系统运行正常</div>
+        <div class="ph attack" data-ph="attack"><span class="num">2</span>攻击态 · 指令被篡改</div>
+        <div class="ph defense" data-ph="defense"><span class="num">3</span>防御态 · 智能体处置</div>
+        <div class="ph recover" data-ph="recover"><span class="num">4</span>恢复态 · 系统复位</div>
+      </div>
+
+      <div class="card" id="topoWrap">
+        <div class="cap">攻防路径拓扑 · 调度中心 → 控制网 → PLC / 闸门 / 阀门</div>
+        <div id="topoBox">
+          <svg id="topoSvg" viewBox="0 0 900 210" preserveAspectRatio="none">
+            <g id="edges"></g>
+          </svg>
+          <div id="nodes"></div>
+        </div>
       </div>
     </div>
 
-    <aside>
-      <div class="side-head">
-        <h2 id="sideTitle">攻 击 详 细 过 程</h2>
-        <p id="sideHint">点击步骤回放 · 节点变红表示已失陷</p>
-        <div class="mode-tabs">
-          <button class="mode-btn active" data-mode="attack">攻击过程</button>
-          <button class="mode-btn" data-mode="defense">防守过程</button>
+    <div id="right">
+      <div class="agents">
+        <div class="agent red" id="agentRed">
+          <div class="hd"><span class="dot2" id="redDot"></span>红方 · AI 攻击智能体<span class="st" id="redSt">待命</span></div>
+          <div class="desc" id="redDesc">自主侦察暴露面 → 生成攻击剧本 → 以合法报文时序篡改 PLC 指令</div>
+          <div class="kb" id="redKb">知识库命中：—</div>
+        </div>
+        <div class="agent blue" id="agentBlue">
+          <div class="hd"><span class="dot2" id="blueDot"></span>蓝方 · AI 防守智能体<span class="st" id="blueSt">待命</span></div>
+          <div class="desc" id="blueDesc">行为基线比对 → 识别 AI 攻击语义 → 隔离阻断 → 恢复控制器</div>
+          <div class="kb" id="blueKb">知识库命中：—</div>
         </div>
       </div>
-      <div class="steps" id="steps"></div>
-      <div class="logtitle"><span class="bar"></span><span id="logTitle">攻击详细信息</span></div>
-      <div class="logs" id="logs"><div class="empty">暂无攻击记录</div></div>
-      <div class="side-foot">
-        <button class="btn primary" id="btnAuto">自动演示</button>
-        <button class="btn" id="btnRefresh">刷新</button>
-        <button class="btn danger" id="btnClear">一键清除</button>
+
+      <div class="btnrow">
+        <button class="primary" id="btnDuel">▶ AI 攻防对抗演示</button>
+        <button id="btnAtk">生成攻击剧本</button>
+        <button id="btnDef">生成防守策略</button>
+        <button id="btnRep">生成演练报告</button>
+        <button class="ghost" id="btnReset">重置</button>
       </div>
-    </aside>
+
+      <div id="stepsWrap"><div id="steps"></div></div>
+
+      <div id="outWrap">
+        <div id="outHead"><b>智能体输出</b><span id="outSub">本地知识库拼接 · 无云端 API 调用</span></div>
+        <div id="outBody"><div class="hint">点击「AI 攻防对抗演示」，红蓝两个智能体将自主完成一轮“攻击 → 检测 → 处置 → 复盘”。<br>也可分别点击「生成攻击剧本」「生成防守策略」「生成演练报告」查看智能体输出。</div></div>
+      </div>
+    </div>
   </main>
 
   <footer>
-    <span>吉孚唐 · 工业网络安全攻防演练虚拟平台　|　本平台为隔离靶场演示，所有攻击动作仅作用于 172.28.70.0/24 仿真环境</span>
-    <span id="footState">就绪</span>
+    <span class="okdot"></span><span>本地离线运行 · 不调用云端 API</span>
+    <span>当前阶段：<b id="footPhase">正常</b></span>
+    <span>当前步骤：<b id="footStep">—</b></span>
+    <span>流程状态：<b id="footFlow">阀门开度 65% / 闸门关闭 / 流量 42 m³/s</b></span>
+    <div class="spacer"></div>
+    <span>吉孚唐 · 工业网络安全攻防演练虚拟平台 · 都江堰灌区演示版</span>
   </footer>
 </div>
 
+<div id="modal">
+  <div class="modalBox">
+    <div class="modalHd"><b>都江堰灌区 AI 攻防演练报告</b><div class="spacer"></div>
+      <button class="ghost" id="btnCloseModal">关闭</button></div>
+    <div class="modalBd" id="modalBody"></div>
+    <div class="modalFt">
+      <button id="btnDlTxt">下载 TXT</button>
+      <button id="btnDlHtml">下载 HTML</button>
+    </div>
+  </div>
+</div>
+
 <script>
-/* ---------- 拓扑节点（按 940×560 画布坐标） ---------- */
+/* =====================================================================
+   都江堰灌区 AI 攻防演练 —— 单文件离线演示
+   设计要点：① 预置本地知识库存放剧本/策略/报告素材，0 云端调用
+            ② 红方 AI 攻击智能体 与 蓝方 AI 防守智能体 对等编排
+            ③ 四阶段：正常 → 攻击 → 防御 → 恢复
+   ===================================================================== */
+
+/* ---------------- 本地知识库 ---------------- */
+const KB = {
+  version:'v1.0',
+  attack:[
+    {id:'KB-A01', tags:['侦察','初始访问','调度中心','钓鱼','弱口令','AI'],
+     title:'侦察与初始访问 · 面向灌区调度中心',
+     body:'红方 AI 自动梳理暴露面：公网门户、远程运维入口、调度中心办公终端。\n• 用生成式话术伪造“灌溉调度通知”邮件，投递带远控的附件（钓鱼）\n• 对调度中心登录入口做低频口令尝试，规避失败锁定阈值（弱口令）\n• 取得调度终端立足点后，收集灌区 SCADA / PLC 资产清单与网段信息\n• 自动生成攻击时间表与回滚点，所有动作在隔离仿真环境内执行'},
+    {id:'KB-A02', tags:['横向移动','工业防火墙','Modbus','控制网','交换机','AI'],
+     title:'横向移动 · 穿越 IT/OT 边界',
+     body:'红方 AI 依据知识库中的工控协议指纹逐跳探测：\n• 工业防火墙放行了调度中心到控制网的临时运维会话（策略宽放）\n• 利用 Modbus/TCP 502 端口无认证的特性识别闸门 PLC、阀门 PLC\n• 以控制网交换机为跳板，镜像会话与配置被篡改\n• 在工程师站驻留后，读取 PLC 程序版本与寄存器映射，寻找可写点'},
+    {id:'KB-A03', tags:['指令篡改','寄存器','阀门','闸门','冻结','AI','伪装'],
+     title:'指令篡改 · AI 生成“合法时序”报文',
+     body:'红方 AI 的核心动作：不是暴力扫描，而是生成看起来符合工艺逻辑的 Modbus 写指令。\n• 保持寄存器 40001：阀门开度设定 65% → 0%（阀门冻结）\n• 保持寄存器 40002：节制闸开度 0% → 100%（闸门开启）\n• 保持寄存器 40003：流量设定值上调，掩盖异常过流\n• 报文间隔模仿操作员习惯，规避基于频率的规则告警'},
+    {id:'KB-A04', tags:['物理后果','水流','流量','水位','灌区','AI'],
+     title:'物理后果 · 水流异常通过',
+     body:'• 阀门冻结后上游压力抬升，节制闸全开，干渠流量 42 m³/s → 78 m³/s\n• 下游水位快速上涨，渠道超警戒流量，灌区配水计划被打乱\n• 若同时冻结安全联锁，故障无法被现场操作员及时复位\n• 该后果用于演示 AI 攻击如何从网络空间传导至物理工艺'},
+    {id:'KB-A05', tags:['AI攻击','特征','免杀','自适应','规避'],
+     title:'AI 攻击特征 · 与传统攻击的区别',
+     body:'• 攻击链自动规划：侦察→横向→写入→效果验证 全程无需人工逐条下达\n• 载荷自变异：每次生成的钓鱼话术、报文时序、扫描节奏均不同\n• 语义级伪装：懂工艺，写出的开度/流量组合“看起来合理”\n• 可并行尝试多条路径并依据反馈自动改选，防守方靠单点规则难以覆盖'}
+  ],
+  defense:[
+    {id:'KB-D01', tags:['异常检测','行为基线','语义','阀门','流量','AI'],
+     title:'异常检测 · 行为基线 + 语义校验',
+     body:'蓝方 AI 把“数据异常”升级为“语义异常”判断：\n• 阀门开度 0% 与流量 78 m³/s 在工艺上相互矛盾，判定为指令篡改\n• 写入时序虽模仿操作员，但缺少班次授权与会话上下文，命中行为基线偏差\n• 关联防火墙、交换机、PLC 三源日志，还原“调度中心→控制网→PLC”攻击链\n• 输出置信度 92%，自动切换至防御态'},
+    {id:'KB-D02', tags:['隔离','阻断','工业防火墙','控制网','处置'],
+     title:'隔离阻断 · 斩断横向通道',
+     body:'• 工业防火墙按“源地址 + 功能码”（0x06 / 0x10）阻断异常写会话\n• 调度中心失陷终端隔离至修复区，撤回临时运维放行策略\n• 控制网交换机关闭镜像口、启用端口安全，清除异常代理\n• 冻结可疑账号的 PLC 下装与远程维护权限'},
+    {id:'KB-D03', tags:['控制器恢复','PLC','基线','寄存器','回写','联锁'],
+     title:'控制器恢复 · 可信基线回写',
+     body:'• 校验闸门 PLC / 阀门 PLC 程序版本，与可信基线比对无差异\n• 保持寄存器 40001 回写 65%，40002 回写 0%，40003 回写 42 m³/s\n• 阀门解冻、节制闸关闭，安全联锁校验通过\n• 从操作记录中清除异常写入标记，恢复水情监测采样'},
+    {id:'KB-D04', tags:['复盘','加固','白名单','写保护','基线模型'],
+     title:'复盘加固 · 把处置变成策略',
+     body:'• 工业防火墙启用“业务会话 + 功能码 + 值域”白名单，关闭临时放行\n• 关键寄存器启用写保护与源地址白名单，联锁回路下沉到独立安全回路\n• 把本次语义异常样本加入蓝方 AI 的行为基线模型，缩短下次响应时间\n• 演练记录入库，形成整改清单与回归验证项'}
+  ]
+};
+
+/* ---------------- 本地知识库检索（离线评分，不联网） ---------------- */
+function kbSearch(list, query){
+  const qs = query.split(/\s+/).filter(Boolean);
+  return list.map(e=>{
+    let score = 0;
+    const hay = (e.id+' '+e.title+' '+e.tags.join(' ')+' '+e.body);
+    qs.forEach(q=>{ if(hay.includes(q)) score += 2; e.tags.forEach(t=>{ if(q.includes(t)||t.includes(q)) score += 1; }); });
+    return {e, score};
+  }).sort((a,b)=>b.score-a.score);
+}
+
+/* ---------------- 拓扑 ---------------- */
 const NODES = [
-  {id:'internet',   label:'Internet',      sub:'攻击入口',   ico:'☁',  x:60,  y:60},
-  {id:'fw2',        label:'第二代防火墙',  sub:'IT 边界',    ico:'🛡', x:190, y:60},
-  {id:'office_sw',  label:'办公网交换机',  sub:'办公网',     ico:'🔀', x:330, y:110},
-  {id:'office_pc2', label:'办公电脑',      sub:'',           ico:'💻', x:150, y:155},
-  {id:'office_pc',  label:'办公网电脑',    sub:'',           ico:'💻', x:230, y:200},
-  {id:'mes',        label:'MES服务器',     sub:'',           ico:'🗄', x:400, y:210},
-  {id:'ftp',        label:'FTP服务器',     sub:'',           ico:'📁', x:485, y:130},
-  {id:'remote',     label:'远程运维机',    sub:'',           ico:'🔧', x:575, y:60},
-  {id:'ind_fw',     label:'工业防火墙',    sub:'IT/OT 边界', ico:'🧱', x:340, y:268},
-  {id:'sec_mgmt',   label:'安全管理平台',  sub:'',           ico:'📊', x:610, y:190},
-  {id:'ids',        label:'入侵检测',      sub:'',           ico:'👁', x:525, y:270},
-  {id:'audit',      label:'网络流量审计',  sub:'',           ico:'🧾', x:740, y:120},
-  {id:'term',       label:'终端安全卫士',  sub:'',           ico:'🛡', x:745, y:205},
+  {id:'attacker', label:'红方 AI',      sub:'攻防演练机', ico:'☠', x:70,  y:105, cls:'attacker'},
+  {id:'dispatch', label:'调度中心',      sub:'IT 办公网',  ico:'🏢', x:200, y:105},
+  {id:'fw',       label:'工业防火墙',    sub:'IT/OT 边界', ico:'🧱', x:330, y:105},
+  {id:'sw',       label:'控制网交换机',  sub:'控制网',      ico:'🔀', x:470, y:105},
+  {id:'plc_gate', label:'闸门 PLC',      sub:'现场控制',    ico:'⚙', x:640, y:52},
+  {id:'plc_valve',label:'阀门 PLC',      sub:'现场控制',    ico:'⚙', x:640, y:158},
+  {id:'mon',      label:'水情监测',      sub:'流量/水位',   ico:'📈', x:800, y:105},
+  {id:'hmi',      label:'现场 HMI',      sub:'操作员站',    ico:'🖥', x:520, y:196}
+];
+const EDGES = [['attacker','dispatch'],['dispatch','fw'],['fw','sw'],['sw','plc_gate'],['sw','plc_valve'],['sw','mon'],['sw','hmi']];
 
-  {id:'ctrl_sw',    label:'控制网交换机',  sub:'控制网',     ico:'🔀', x:430, y:355},
-  {id:'op',         label:'操作员站',      sub:'',           ico:'🖥', x:215, y:315},
-  {id:'eng',        label:'工程师站',      sub:'',           ico:'🖥', x:215, y:405},
-  {id:'comm',       label:'通信站电脑',    sub:'',           ico:'💻', x:330, y:450},
-  {id:'hmi',        label:'HMI',           sub:'',           ico:'🖥', x:550, y:335},
-  {id:'scada',      label:'SCADA',         sub:'',           ico:'📈', x:690, y:330},
-  {id:'dcs',        label:'DCS',           sub:'',           ico:'🧩', x:820, y:395},
-  {id:'siemens',    label:'西门子PLC',     sub:'',           ico:'⚙', x:455, y:465},
-  {id:'schneider',  label:'施耐德M340',    sub:'',           ico:'⚙', x:565, y:480},
-  {id:'holly',      label:'和利时K-CU01',  sub:'',           ico:'⚙', x:680, y:480},
-  {id:'honeywell',  label:'霍尼韦尔C300',  sub:'',           ico:'⚙', x:790, y:480},
-  {id:'emerson',    label:'爱默生OCR1100', sub:'',           ico:'⚙', x:890, y:480}
-];
-const EDGES = [
-  ['internet','fw2'], ['fw2','office_sw'], ['office_sw','office_pc2'], ['office_sw','office_pc'],
-  ['office_sw','mes'], ['office_sw','ftp'], ['office_sw','remote'], ['office_sw','ind_fw'],
-  ['office_sw','sec_mgmt'], ['office_sw','ids'], ['office_sw','audit'], ['office_sw','term'],
-  ['ind_fw','ctrl_sw'], ['ctrl_sw','op'], ['ctrl_sw','eng'], ['ctrl_sw','comm'], ['ctrl_sw','hmi'],
-  ['ctrl_sw','siemens'], ['ctrl_sw','schneider'], ['ctrl_sw','holly'], ['ctrl_sw','honeywell'],
-  ['ctrl_sw','emerson'], ['ctrl_sw','scada'], ['scada','dcs'], ['hmi','scada']
-];
-
-/* ---------- 攻击剧本 ---------- */
-const STEPS = [
-  {
-    key:'step1', t:'第一步', s:'办公网电脑已攻击完成',
-    targets:['office_pc2','office_pc','mes','ftp','remote'],
-    logs:[
-      ['192.168.1.1',  '攻击操作设备', '成功连接', '开始执行办公网电脑攻击'],
-      ['192.168.10.21','OFFICE-PC',   '设置代理', '钓鱼邮件投递成功，植入远控代理'],
-      ['192.168.10.5', 'MES-SERVER',  '开始攻击', '利用弱口令复用凭据，横向移动'],
-      ['192.168.10.5', 'MES-SERVER',  '攻击完成', '获取生产数据库账号'],
-      ['192.168.10.8', 'FTP-SERVER',  '上传完成', '敏感工艺文件打包外传'],
-      ['192.168.10.1', '办公网交换机', '设置代理', '完成办公网跳板机部署']
-    ],
-    result:'办公网电脑已攻击完成'
-  },
-  {
-    key:'step2', t:'第二步', s:'通信站电脑已攻击完成',
-    targets:['office_sw','comm','ind_fw'],
-    logs:[
-      ['192.168.1.1',  '攻击操作设备', '开始攻击', '开始攻击工业防火墙策略端口'],
-      ['192.168.10.1', '办公网交换机', '上传完成', '反弹桥接通道建立'],
-      ['192.168.20.31','通信站电脑',   '开始攻击', '通过远程运维机下发远控载荷'],
-      ['192.168.20.31','通信站电脑',   '攻击完成', '取得通信站电脑控制权'],
-      ['192.168.20.31','通信站电脑',   '设置代理', '配置控制网横向代理']
-    ],
-    result:'通信站电脑已攻击完成'
-  },
-  {
-    key:'step3', t:'第三步', s:'攻击控制器 · 勒索病毒扩散',
-    targets:['ctrl_sw','op','eng','hmi','siemens','schneider','holly','honeywell','emerson','scada','dcs'],
-    logs:[
-      ['192.168.20.31','通信站电脑',   '开始攻击', '开始攻击控制网交换机'],
-      ['192.168.20.1', '控制网交换机', '攻击完成', '镜像端口配置被篡改'],
-      ['192.168.20.11','操作员站',     '攻击完成', '上位机监控进程被注入'],
-      ['192.168.20.12','工程师站',     '上传完成', '下装工具被替换为恶意版本'],
-      ['192.168.20.41','西门子PLC',    '攻击控制器', '未认证 Modbus 写寄存器，寄存器 40002 写入异常值'],
-      ['192.168.20.42','施耐德M340',   '攻击控制器', '联锁线圈被强制复位，ESD 失效'],
-      ['192.168.20.43','和利时K-CU01', '攻击控制器', '控制逻辑被篡改，模拟量输出异常'],
-      ['192.168.20.44','霍尼韦尔C300', '攻击控制器', '控制器诊断信息被屏蔽'],
-      ['192.168.20.45','爱默生OCR1100','攻击控制器', '回路设定值被改写'],
-      ['192.168.20.11','操作员站',     '勒索病毒',   '加密上位机历史库与组态文件'],
-      ['192.168.20.1', '控制网交换机', '勒索病毒',   '向控制网广播勒索载荷']
-    ],
-    result:'攻击控制器 · 勒索病毒'
-  }
-];
-const EXTRA_TAGS = [
-  {id:'tag_ctrl',  text:'攻击控制器', x:690, y:420, cls:'warn'},
-  {id:'tag_virus', text:'勒索病毒',   x:810, y:405, cls:'virus'},
-  {id:'tag_virus2',text:'勒索病毒',   x:575, y:300, cls:'virus'},
-  {id:'tag_ctrl2', text:'攻击控制器', x:560, y:420, cls:'warn'}
-];
-const DEF_STEPS = [
-  {
-    key:'d1', t:'第一步', s:'监测发现 · 多源告警关联',
-    targets:['ind_fw','ids','audit','term','sec_mgmt'],
-    logs:[
-      ['10.10.1.20','工业入侵检测系统','检测到异常','发现 192.168.20.31 → 192.168.20.41 的 Modbus 功能码 0x06 异常写入'],
-      ['10.10.1.21','网络流量审计',    '记录异常会话','还原控制网横向扫描与异常写寄存器流量'],
-      ['10.10.1.22','终端安全卫士',    '进程告警','操作员站检测到可疑进程注入与文件加密行为'],
-      ['10.10.1.23','工业网络安全管理平台','高危告警','关联攻击链：办公网 → 通信站 → 控制网，判定为勒索攻击']
-    ],
-    result:'威胁已识别'
-  },
-  {
-    key:'d2', t:'第二步', s:'边界封堵 · 阻断横向移动',
-    targets:['fw2','ind_fw','term','office_sw'],
-    logs:[
-      ['10.10.1.23','工业网络安全管理平台','下发策略','自动生成阻断策略，联动工业防火墙与终端安全卫士'],
-      ['10.10.1.10','工业防火墙',    '拦截','阻断 192.168.20.31 对控制网 502/102 端口的访问'],
-      ['10.10.1.11','第二代防火墙',  '隔离','办公网失陷主机 192.168.10.21 隔离至修复区'],
-      ['10.10.1.22','终端安全卫士',  '查杀','清除通信站电脑远控木马并更新白名单']
-    ],
-    result:'横向移动已阻断'
-  },
-  {
-    key:'d3', t:'第三步', s:'控制网处置 · 恢复与复盘',
-    targets:['ctrl_sw','op','eng','hmi','siemens','schneider','holly','honeywell','emerson','scada','dcs'],
-    logs:[
-      ['10.10.1.10','工业防火墙','恢复业务','白名单仅放行操作员站/工程师站必要业务会话'],
-      ['10.10.1.30','控制网交换机','端口加固','关闭未使用端口，恢复镜像策略，启用端口安全'],
-      ['10.10.1.41','西门子PLC','恢复寄存器','校验程序版本，40002 写回安全设定值，ESD 联锁校验通过'],
-      ['10.10.1.42','施耐德M340','联锁校验','撤销线圈 4 强制复位，ESD 联锁恢复有效'],
-      ['10.10.1.43','和利时K-CU01','恢复逻辑','从可信备份恢复控制逻辑，输出与工艺设定一致'],
-      ['10.10.1.51','操作员站','恢复完成','干净镜像恢复上位机，历史库从备份还原'],
-      ['10.10.1.23','工业网络安全管理平台','复盘','生成事件时间线与整改建议，回归验证检测规则']
-    ],
-    result:'控制网已恢复'
-  }
-];
-const DEF_TAGS = [
-  {id:'d_tag1', text:'已阻断', x:690, y:420, cls:'def'},
-  {id:'d_tag2', text:'已隔离', x:470, y:300, cls:'def'},
-  {id:'d_tag3', text:'已恢复', x:340, y:450, cls:'def'}
+/* ---------------- 攻击 / 防守步骤 ---------------- */
+const A_STEPS = [
+  {key:'a1', short:'A1', name:'AI 侦察与初始访问', targets:['dispatch'],
+   think:'扫描调度中心暴露面 → 命中弱口令与钓鱼入口 → 建立立足点',
+   logs:[
+     ['198.51.100.7','红方 AI 演练机','开始侦察','扫描灌区调度中心门户、VPN 与远程运维入口'],
+     ['198.51.100.7','红方 AI 演练机','生成载荷','伪造“灌溉调度通知”邮件，附件内置远控'],
+     ['10.10.1.21','调度中心终端','初始访问','弱口令登录成功，取得调度终端控制权'],
+     ['10.10.1.21','调度中心终端','资产收集','枚举灌区 SCADA / PLC 资产清单与网段']
+   ],
+   fx:{alarm:'检测到异常：调度中心终端发现可疑外联', alarmCls:'', phaseText:'攻击态'},
+   kb:['KB-A01','KB-A05']},
+  {key:'a2', short:'A2', name:'横向移动 · 进入控制网', targets:['fw','sw','hmi'],
+   think:'沿运维会话与工控协议指纹横向移动，定位闸门/阀门 PLC 寄存器',
+   logs:[
+     ['10.10.1.21','调度中心终端','开始横向','利用临时运维放行策略穿越工业防火墙'],
+     ['10.10.1.30','控制网交换机','配置篡改','镜像端口被开启，流量被复制'],
+     ['10.10.1.31','现场 HMI','会话驻留','确认操作员站会话习惯与报文时序'],
+     ['10.10.1.40','闸门 PLC','资产识别','识别出 Modbus/TCP 502，定位保持寄存器 40001~40003']
+   ],
+   fx:{alarm:'警告：控制网出现异常横向会话', alarmCls:'', phaseText:'攻击态'},
+   kb:['KB-A02']},
+  {key:'a3', short:'A3', name:'指令篡改 · 冻结阀门 / 开启闸门', targets:['plc_gate','plc_valve'],
+   think:'生成“合法时序”Modbus 写报文：阀门 65%→0%，闸门 0%→100%',
+   logs:[
+     ['10.10.1.30','控制网交换机','报文转发','Modbus/TCP 功能码 0x06 写保持寄存器'],
+     ['10.10.1.41','阀门 PLC','写寄存器','40001 = 0 → 阀门开度设定改为 0%，阀门冻结'],
+     ['10.10.1.42','闸门 PLC','写寄存器','40002 = 100 → 节制闸全开'],
+     ['10.10.1.42','闸门 PLC','写寄存器','40003 = 78 → 流量设定上调，掩盖异常过流']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'检测到异常指令：阀门冻结 · 闸门开启', alarmCls:'', phaseText:'攻击态'},
+   kb:['KB-A03']},
+  {key:'a4', short:'A4', name:'物理后果 · 水流异常通过', targets:['mon'],
+   think:'核对物理效果：流量 42→78 m³/s，渠道超警戒，攻击目标达成',
+   logs:[
+     ['10.10.1.50','水情监测','流量越限','干渠流量 42 → 78 m³/s，超警戒流量'],
+     ['10.10.1.50','水情监测','水位上涨','下游渠道水位快速抬升'],
+     ['10.10.1.41','阀门 PLC','执行反馈','阀门仍处于 0% 冻结状态，无法本地复位'],
+     ['198.51.100.7','红方 AI 演练机','攻击完成','物理效果验证通过，记录本次攻击链']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'surge', alarm:'紧急：干渠流量 78 m³/s 超警戒 · 阀门冻结', alarmCls:'', phaseText:'攻击态'},
+   kb:['KB-A04']}
 ];
 
-/* ---------- 构建拓扑 ---------- */
-const NS='http://www.w3.org/2000/svg';
-const svg=document.getElementById('topology');
-const nodeLayer=document.getElementById('nodes');
+const D_STEPS = [
+  {key:'d1', short:'D1', name:'AI 异常检测 · 语义校验', targets:['fw','sw','mon'],
+   think:'阀门 0% 与流量 78 m³/s 矛盾 → 判定指令篡改 → 关联三源日志',
+   logs:[
+     ['10.20.1.10','工业入侵检测','检测到异常','阀门开度 0% 但流量 78 m³/s，工艺语义矛盾'],
+     ['10.20.1.11','流量审计','记录异常','回溯 Modbus 0x06 写寄存器报文与来源会话'],
+     ['10.20.1.12','AI 安全分析平台','关联告警','攻击链：调度中心 → 工业防火墙 → 控制网 → PLC'],
+     ['10.20.1.12','蓝方 AI 演练机','威胁判定','判定为 AI 驱动的指令篡改攻击，置信度 92%']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'蓝方 AI：已识别异常指令，进入处置流程', alarmCls:'info', phaseText:'防御态'},
+   kb:['KB-D01']},
+  {key:'d2', short:'D2', name:'隔离阻断 · 阻断异常写会话', targets:['dispatch','fw','sw','hmi'],
+   think:'按源地址+功能码阻断 502 异常写，隔离失陷终端，撤回临时放行',
+   logs:[
+     ['10.20.1.20','工业防火墙','下发策略','阻断 10.10.1.21 对控制网 502 端口的写操作'],
+     ['10.20.1.20','工业防火墙','策略变更','撤回调度中心临时运维放行规则'],
+     ['10.20.1.22','终端安全','隔离','调度中心失陷终端隔离至修复区'],
+     ['10.20.1.30','控制网交换机','端口加固','关闭镜像口，启用端口安全，清除异常代理']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'蓝方 AI：攻击源已隔离，异常会话已阻断', alarmCls:'info', phaseText:'防御态'},
+   kb:['KB-D02']},
+  {key:'d3', short:'D3', name:'控制器恢复 · 基线回写', targets:['plc_gate','plc_valve','mon'],
+   think:'校验 PLC 程序与基线，回写 40001/40002/40003，解冻阀门并关闭闸门',
+   logs:[
+     ['10.20.1.40','闸门 PLC','程序校验','程序版本与可信基线一致，无后门逻辑'],
+     ['10.20.1.41','阀门 PLC','回写寄存器','40001 = 65 → 解除阀门冻结，开度恢复'],
+     ['10.20.1.42','闸门 PLC','回写寄存器','40002 = 0，40003 = 42 → 节制闸关闭'],
+     ['10.20.1.50','水情监测','恢复采样','流量回落至 52 m³/s，水位接近正常']
+   ],
+   fx:{valve:'thaw', gate:'closed', water:'normal', alarm:'蓝方 AI：控制器已恢复，阀门解冻 / 闸门关闭', alarmCls:'info', phaseText:'防御态'},
+   kb:['KB-D03']},
+  {key:'d4', short:'D4', name:'复盘加固 · 策略入库', targets:['dispatch','fw','sw','plc_gate','plc_valve','mon'],
+   think:'把本次样本加入行为基线，更新白名单与写保护，生成整改清单',
+   logs:[
+     ['10.20.1.60','AI 安全分析平台','策略更新','启用“会话+功能码+值域”白名单'],
+     ['10.20.1.41','阀门 PLC','写保护','关键寄存器启用写保护与源地址白名单'],
+     ['10.20.1.61','蓝方 AI 演练机','模型更新','语义异常样本入库，检测阈值下调'],
+     ['10.20.1.62','演练平台','复盘完成','输出演练报告与整改清单，系统恢复平稳']
+   ],
+   fx:{valve:'normal', gate:'closed', water:'normal', alarm:null, alarmCls:'ok', phaseText:'恢复态'},
+   kb:['KB-D04']}
+];
+
+/* ---------------- 状态 ---------------- */
+const state = {
+  phase:'normal', mode:'attack', stepIndex:-1,
+  attackDone:new Set(), defenseDone:new Set(),
+  timeline:[], attackTs:[], defenseTs:[], startTs:null, firstDefTs:null,
+  running:false, timers:[], kbHits:{attack:new Set(), defense:new Set()}
+};
+
+/* ---------------- 渲染拓扑 ---------------- */
+const svgNS='http://www.w3.org/2000/svg';
+const edgesG=document.getElementById('edges');
+const nodesBox=document.getElementById('nodes');
 const pos={};
-NODES.forEach(n=>pos[n.id]={x:n.x, y:n.y});
+NODES.forEach(n=>{ pos[n.id]=n; });
 
-function el(tag, attrs){const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); return e;}
-
-function drawEdges(){
-  svg.innerHTML='';
-  const defs=el('defs',{});
-  defs.innerHTML='<filter id="glow"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
-  svg.appendChild(defs);
+function initTopo(){
+  edgesG.innerHTML=''; nodesBox.innerHTML='';
   EDGES.forEach(([a,b])=>{
     const p1=pos[a], p2=pos[b];
-    const line=el('line',{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:'#1e4b7a','stroke-width':1.1,'stroke-opacity':.75});
-    line.dataset.a=a; line.dataset.b=b; line.classList.add('edge');
-    svg.appendChild(line);
+    const l=document.createElementNS(svgNS,'line');
+    l.setAttribute('x1',p1.x); l.setAttribute('y1',p1.y);
+    l.setAttribute('x2',p2.x); l.setAttribute('y2',p2.y);
+    l.setAttribute('stroke','#1e4b7a'); l.setAttribute('stroke-width','1.4');
+    l.setAttribute('stroke-opacity','.8');
+    l.dataset.a=a; l.dataset.b=b;
+    edgesG.appendChild(l);
   });
-}
-function drawNodes(){
-  nodeLayer.innerHTML='';
   NODES.forEach(n=>{
     const d=document.createElement('div');
-    d.className='node'; d.id='n-'+n.id;
-    d.style.left=(100*n.x/1000)+'%'; d.style.top=(100*n.y/1000)+'%';
-    d.innerHTML=`<div class="box"><span class="ico">${n.ico}</span><span class="lbl">${n.label}</span></div>`+(n.sub?`<div class="sub">${n.sub}</div>`:'');
-    nodeLayer.appendChild(d);
-  });
-  EXTRA_TAGS.forEach(t=>{
-    const d=document.createElement('div');
-    d.className='vtag '+t.cls; d.id=t.id; d.textContent=t.text;
-    d.style.left=(100*t.x/1000)+'%'; d.style.top=(100*t.y/1000)+'%';
-    nodeLayer.appendChild(d);
-  });
-  DEF_TAGS.forEach(t=>{
-    const d=document.createElement('div');
-    d.className='vtag '+t.cls; d.id=t.id; d.textContent=t.text;
-    d.style.left=(100*t.x/1000)+'%'; d.style.top=(100*t.y/1000)+'%';
-    nodeLayer.appendChild(d);
+    d.className='node'+(n.cls?' '+n.cls:'');
+    d.id='n-'+n.id;
+    d.style.left=(n.x/900*100)+'%';
+    d.style.top=(n.y/210*100)+'%';
+    d.innerHTML='<div class="box"><span class="ico">'+n.ico+'</span><span class="lbl">'+n.label+'</span></div><div class="sub">'+n.sub+'</div>';
+    nodesBox.appendChild(d);
   });
 }
-drawEdges(); drawNodes();
+function setNodeState(id,cls,on){
+  const el=document.getElementById('n-'+id); if(!el) return;
+  el.classList.toggle(cls,on);
+}
+function resetNodes(){
+  NODES.forEach(n=>{ const el=document.getElementById('n-'+n.id); if(el) el.classList.remove('compromised','defended','pulse'); });
+  document.querySelectorAll('#edges line').forEach(l=>{l.setAttribute('stroke','#1e4b7a'); l.setAttribute('stroke-opacity','.8');});
+}
+function highlightEdges(targets){
+  document.querySelectorAll('#edges line').forEach(l=>{
+    const hit=targets.includes(l.dataset.a)||targets.includes(l.dataset.b);
+    l.setAttribute('stroke',hit?'#39d0ff':'#1e4b7a');
+    l.setAttribute('stroke-opacity',hit?'1':'.4');
+  });
+}
 
-/* ---------- 侧栏步骤 ---------- */
+/* ---------------- 场景与阶段 ---------------- */
+const sceneEl=document.getElementById('scene');
+const alarmEl=document.getElementById('alarm');
+const scenePhase=document.getElementById('scenePhase');
+const phasebar=document.querySelectorAll('#phasebar .ph');
+const waterText=document.getElementById('waterText');
+const valveState=document.getElementById('valveState');
+const gateState=document.getElementById('gateState');
+
+function applyFx(fx){
+  if(!fx) fx={};
+  sceneEl.classList.remove('valvefrozen','gateopen','fast','surge');
+  if(fx.valve==='frozen'){ sceneEl.classList.add('valvefrozen'); valveState.textContent='阀门：冻结 0%'; }
+  else if(fx.valve==='thaw'){ valveState.textContent='阀门：解冻中 → 65%'; }
+  else { valveState.textContent='阀门：开度 65%'; }
+
+  if(fx.gate==='open'){ sceneEl.classList.add('gateopen'); gateState.textContent='闸门：全开'; }
+  else { gateState.textContent='闸门：关闭'; }
+
+  if(fx.water==='fast'){ sceneEl.classList.add('fast'); waterText.textContent='78 m³/s'; }
+  else if(fx.water==='surge'){ sceneEl.classList.add('fast','surge'); waterText.textContent='78 m³/s ↑'; }
+  else { waterText.textContent='42 m³/s'; }
+
+  if(fx.alarm){ alarmEl.textContent=fx.alarm; alarmEl.className='alarm show '+(fx.alarmCls||''); }
+  else { alarmEl.className='alarm'; }
+  footFlow.textContent = (fx.valve==='frozen'?'阀门冻结 0%':(fx.water==='normal'?'阀门开度 65%':'阀门开度 65%'))+' / '+(fx.gate==='open'?'闸门全开':'闸门关闭')+' / 流量 '+(fx.water==='normal'?'42':'78')+' m³/s';
+}
+
+function setPhase(ph){
+  state.phase=ph;
+  const names={normal:'正常',attack:'攻击',defense:'防御',recover:'恢复'};
+  phasebar.forEach(x=>x.classList.toggle('active', x.dataset.ph===ph));
+  scenePhase.textContent='当前阶段：'+names[ph];
+  scenePhase.className=ph;
+  footPhase.textContent=names[ph];
+}
+
+/* ---------------- 步骤列表 ---------------- */
 const stepsBox=document.getElementById('steps');
-const logsBox=document.getElementById('logs');
-const footState=document.getElementById('footState');
-let activeTimers=[]; let doneSteps=new Set(); let mode='attack';
-const getSteps=()=>mode==='attack'?STEPS:DEF_STEPS;
-
 function renderSteps(){
   stepsBox.innerHTML='';
-  getSteps().forEach((st,i)=>{
+  const all=[...A_STEPS.map(s=>({s,m:'a'})), ...D_STEPS.map(s=>({s,m:'d'}))];
+  all.forEach(({s,m})=>{
+    const done = m==='a' ? state.attackDone.has(s.key) : state.defenseDone.has(s.key);
     const d=document.createElement('div');
-    const done=doneSteps.has(st.key);
-    d.className='step'+(done?' done':'');
-    d.innerHTML=`<div class="no">${i+1}</div><div class="txt"><div class="t">${st.t}　${st.s}</div>
-      <div class="s">${done?st.result:'待执行'}</div></div><div class="flag">${done?'已完成':'未执行'}</div>`;
-    d.onclick=()=>{ clearTimers(); resetAll(false); runStep(i); };
+    d.className='step '+m+(done?' done':'')+((state.mode===(m==='a'?'attack':'defense')&&state.stepIndex=== (m==='a'?A_STEPS:D_STEPS).indexOf(s))?' active':'');
+    d.innerHTML='<span class="id">'+s.short+'</span><span class="tx">'+(m==='a'?'攻':'守')+' · '+s.name+'</span>';
+    d.onclick=()=>{ if(state.running) return; replayStep(s,m); };
     stepsBox.appendChild(d);
   });
 }
-function clearTimers(){activeTimers.forEach(t=>clearTimeout(t)); activeTimers=[];}
-function resetAll(clearSteps=true){
+
+/* ---------------- 输出 ---------------- */
+const outBody=document.getElementById('outBody');
+const outSub=document.getElementById('outSub');
+function outHint(html){ outBody.innerHTML='<div class="hint">'+html+'</div>'; }
+function streamText(text, sub, cb){
+  outSub.textContent=sub;
+  outBody.innerHTML='<pre id="stream"></pre>';
+  const pre=document.getElementById('stream');
+  let i=0;
+  const tick=()=>{
+    i+=Math.max(4, Math.round(text.length/45));
+    pre.textContent=text.slice(0,i);
+    outBody.scrollTop=outBody.scrollHeight;
+    if(i<text.length) state.timers.push(setTimeout(tick, 18));
+    else if(cb) cb();
+  };
+  tick();
+}
+function renderCards(entries, type){
+  const label = type==='attack' ? '攻击剧本' : '防守策略';
+  const q = type==='attack' ? '都江堰 灌区 调度中心 攻击 剧本 Modbus 阀门 闸门 AI' : '都江堰 灌区 异常检测 隔离 控制器恢复 复盘 AI';
+  const scored = kbSearch(type==='attack'?KB.attack:KB.defense, q);
+  const picks = scored.slice(0, 4).map(x=>x.e);
+  outSub.textContent='本地知识库检索 · 命中 '+picks.length+' 条 · 0 云端调用';
+  outBody.innerHTML='<div class="kbcue">〔本地知识库检索〕query = “'+q+'” → 命中 '+picks.map(p=>p.id).join('、')+'（离线评分匹配）</div>';
+  picks.forEach((e,i)=>{
+    const c=document.createElement('div');
+    c.className='kbcard'+(type==='attack'?' red':'');
+    c.style.animationDelay=(i*120)+'ms';
+    c.innerHTML='<div class="t">'+e.title+'<span class="idtag">'+e.id+'</span></div><div class="b">'+e.body+'</div>';
+    outBody.appendChild(c);
+  });
+  // 记录知识库命中
+  picks.forEach(p=>state.kbHits[type].add(p.id));
+  updateKbBadges();
+  // 输出摘要
+  const p=document.createElement('div');
+  p.className='kbcue'; p.style.marginTop='4px';
+  p.textContent='〔'+label+'〕共 '+picks.length+' 条，由本地知识库拼装；不含任何云端模型调用。';
+  outBody.appendChild(p);
+}
+
+/* ---------------- 智能体面板 ---------------- */
+const redDot=document.getElementById('redDot'), blueDot=document.getElementById('blueDot');
+const redSt=document.getElementById('redSt'), blueSt=document.getElementById('blueSt');
+const redDesc=document.getElementById('redDesc'), blueDesc=document.getElementById('blueDesc');
+const redKb=document.getElementById('redKb'), blueKb=document.getElementById('blueKb');
+function updateKbBadges(){
+  if(state.kbHits.attack.size) redKb.textContent='知识库命中：'+[...state.kbHits.attack].join(' ');
+  if(state.kbHits.defense.size) blueKb.textContent='知识库命中：'+[...state.kbHits.defense].join(' ');
+}
+function setAgent(which, txt, on){
+  if(which==='red'){ redSt.textContent=txt; redDot.classList.toggle('on', on); }
+  else { blueSt.textContent=txt; blueDot.classList.toggle('on', on); }
+}
+
+/* ---------------- 回放一步 ---------------- */
+function logsToText(s){
+  return s.logs.map(l=>'['+l[0]+'] '+l[1]+' · '+l[2]+'：'+l[3]).join('\n');
+}
+function replayStep(step, m, cb){
+  const isAttack = m==='a';
+  state.mode = isAttack ? 'attack':'defense';
+  const arr = isAttack ? A_STEPS : D_STEPS;
+  state.stepIndex = arr.indexOf(step);
+  footStep.textContent = step.short+' · '+step.name;
+  setPhase(isAttack ? 'attack' : (step.key==='d4' ? 'recover' : 'defense'));
+
+  // 节点状态
+  step.targets.forEach(t=>{
+    if(isAttack) setNodeState(t,'compromised',true);
+    else { setNodeState(t,'compromised',false); setNodeState(t,'defended',true); }
+  });
+  highlightEdges(step.targets);
+  applyFx(step.fx);
+
+  // 时间线记录
+  const now=new Date();
+  state.timeline.push({t:now, phase:isAttack?'攻击':'防御', name:step.short+' '+step.name});
+  if(isAttack) state.attackTs.push(now); else { state.defenseTs.push(now); if(!state.firstDefTs) state.firstDefTs=now; }
+
+  // 智能体状态与输出
+  if(isAttack){
+    setAgent('red','执行中',true); setAgent('blue','监听',false);
+    redDesc.textContent=step.think;
+    blueDesc.textContent='等待防守窗口：持续采集防火墙 / 交换机 / PLC 日志';
+  } else {
+    setAgent('red','已阻断',false); setAgent('blue','处置中',true);
+    blueDesc.textContent=step.think;
+  }
+  // 本地知识库命中提示
+  step.kb.forEach(id=>state.kbHits[isAttack?'attack':'defense'].add(id));
+  updateKbBadges();
+
+  const head='〔'+(isAttack?'红方 · AI 攻击智能体':'蓝方 · AI 防守智能体')+' · '+step.short+'〕\n'+
+             '步骤：'+step.name+'\n'+
+             '推理：'+step.think+'\n'+
+             '知识库命中：'+step.kb.join('、')+'\n'+
+             '──────────────────────────────\n'+logsToText(step);
+  streamText(head, '本地知识库 · '+step.kb.join('、'), ()=>{
+    if(isAttack) state.attackDone.add(step.key); else state.defenseDone.add(step.key);
+    renderSteps();
+    if(cb) cb();
+  });
+  renderSteps();
+}
+
+/* ---------------- 一键 AI 对抗 ---------------- */
+function clearTimers(){ state.timers.forEach(t=>clearTimeout(t)); state.timers=[]; }
+function resetAll(keepOut){
   clearTimers();
-  document.querySelectorAll('.node').forEach(e=>e.classList.remove('compromised','target','defended'));
-  document.querySelectorAll('.vtag').forEach(e=>e.classList.remove('show'));
-  document.querySelectorAll('.edge').forEach(e=>{e.setAttribute('stroke','#1e4b7a');e.setAttribute('stroke-width',1.1);e.setAttribute('stroke-opacity',.75);});
-  logsBox.innerHTML='<div class="empty">'+(mode==='attack'?'暂无攻击记录':'暂无防守记录')+'</div>';
-  if(clearSteps){doneSteps=new Set(); renderSteps();}
-  footState.textContent='就绪';
+  state.phase='normal'; state.mode='attack'; state.stepIndex=-1;
+  state.attackDone.clear(); state.defenseDone.clear();
+  state.timeline=[]; state.attackTs=[]; state.defenseTs=[]; state.startTs=null; state.firstDefTs=null;
+  state.kbHits={attack:new Set(),defense:new Set()};
+  state.running=false;
+  resetNodes(); applyFx({valve:'normal',gate:'closed',water:'normal',alarm:null}); setPhase('normal');
+  setAgent('red','待命',false); setAgent('blue','待命',false);
+  redDesc.textContent='自主侦察暴露面 → 生成攻击剧本 → 以合法报文时序篡改 PLC 指令';
+  blueDesc.textContent='行为基线比对 → 识别 AI 攻击语义 → 隔离阻断 → 恢复控制器';
+  redKb.textContent='知识库命中：—'; blueKb.textContent='知识库命中：—';
+  footStep.textContent='—'; footFlow.textContent='阀门开度 65% / 闸门关闭 / 流量 42 m³/s';
+  renderSteps();
+  if(!keepOut) outHint('点击「AI 攻防对抗演示」，红蓝两个智能体将自主完成一轮“攻击 → 检测 → 处置 → 复盘”。<br>也可分别点击「生成攻击剧本」「生成防守策略」「生成演练报告」查看智能体输出。');
+  setBtns(false);
 }
-function addLog(ip,nm,status,info,bad=false){
-  if(logsBox.querySelector('.empty')) logsBox.innerHTML='';
-  const d=document.createElement('div');
-  d.className='log'+(bad?' bad':'');
-  d.innerHTML=`<div><span class="ip">IP：${ip}</span></div>
-    <div><span class="nm">名称：${nm}</span>　<span class="ip">时间状态：${status}</span></div>
-    <div><span class="info">${mode==='attack'?'攻击信息':'处置信息'}：${info}</span></div>`;
-  logsBox.appendChild(d);
-  logsBox.scrollTop=logsBox.scrollHeight;
+function setBtns(disabled){
+  ['btnDuel','btnAtk','btnDef','btnRep','btnReset'].forEach(id=>document.getElementById(id).disabled=disabled);
 }
-function setNode(nodeId, cls){
-  const n=document.getElementById('n-'+nodeId);
-  if(!n) return;
-  n.classList.add(cls);
-}
-function highlightEdges(targets,color){
-  document.querySelectorAll('.edge').forEach(e=>{
-    const hit=targets.includes(e.dataset.a)||targets.includes(e.dataset.b);
-    if(hit){e.setAttribute('stroke',color||'#ff4d5e'); e.setAttribute('stroke-width',1.6); e.setAttribute('stroke-opacity',.85);}
-  });
-}
-function runStep(i){
-  const st=getSteps()[i];
-  footState.textContent='执行中：'+st.t;
-  doneSteps.add(st.key); renderSteps();
-  // mark step active
-  [...stepsBox.children].forEach((c,ci)=>c.classList.toggle('active',ci===i));
-  const nodeCls = mode==='attack' ? 'compromised' : 'defended';
-  st.targets.forEach(id=>setNode(id,nodeCls));
-  highlightEdges(st.targets, mode==='attack' ? '#ff4d5e' : '#35e08a');
-  st.logs.forEach((l,k)=>{
-    const t=setTimeout(()=>{
-      const bad = mode==='attack' && (l[2].includes('攻击完成')||l[2].includes('攻击控制器')||l[2].includes('勒索'));
-      addLog(l[0],l[1],l[2],l[3], bad);
-    }, 420 + k*520);
-    activeTimers.push(t);
-  });
-  const doneAt=setTimeout(()=>{
-    if(i===2){
-      (mode==='attack'?EXTRA_TAGS:DEF_TAGS).forEach(t=>{const e=document.getElementById(t.id); if(e) e.classList.add('show');});
-    }
-    footState.textContent=st.result;
-  }, 420 + st.logs.length*520 + 150);
-  activeTimers.push(doneAt);
-}
-function autoDemo(){
-  clearTimers(); resetAll(true);
-  let delay=0;
-  getSteps().forEach((st,i)=>{
-    const t=setTimeout(()=>{
-      clearTimers(); resetAll(false);
-      runStep(i);
-    }, delay);
-    activeTimers.push(t);
-    delay += 420 + st.logs.length*520 + 1400;
-  });
-}
-
-document.getElementById('btnAuto').onclick=autoDemo;
-document.getElementById('btnClear').onclick=()=>{resetAll(true);};
-document.getElementById('btnRefresh').onclick=()=>{resetAll(true); updateClock();};
-
-/* ---------- 攻防模式切换 ---------- */
-function setMode(m){
-  if(mode===m) return;
-  mode=m;
-  document.body.classList.toggle('defense', m==='defense');
-  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active', b.dataset.mode===m));
-  document.getElementById('sideTitle').textContent = m==='attack' ? '攻 击 详 细 过 程' : '防 守 处 置 过 程';
-  document.getElementById('sideHint').textContent = m==='attack' ? '点击步骤回放 · 节点变红表示已失陷' : '点击步骤回放 · 节点变绿表示已处置';
-  document.getElementById('logTitle').textContent = m==='attack' ? '攻击详细信息' : '防守处置信息';
+function runDuel(){
+  if(state.running) return;
   resetAll(true);
+  state.running=true; setBtns(true); state.startTs=new Date();
+  outHint('红方 AI 攻击智能体启动，蓝方 AI 防守智能体同步在线监听……');
+  const seq=[]; A_STEPS.forEach(s=>seq.push(['a',s])); D_STEPS.forEach(s=>seq.push(['d',s]));
+  let i=0;
+  const next=()=>{
+    if(i>=seq.length){ finishDuel(); return; }
+    const [m,s]=seq[i++];
+    replayStep(s,m,()=>{ state.timers.push(setTimeout(next, 360)); });
+  };
+  state.timers.push(setTimeout(next, 500));
 }
-document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+function finishDuel(){
+  state.running=false; setBtns(false);
+  setPhase('recover'); applyFx({valve:'normal',gate:'closed',water:'normal',alarm:'演练结束：系统恢复，阀门开度 65% / 闸门关闭 / 流量 42 m³/s', alarmCls:'ok'});
+  setAgent('red','已完成',false); setAgent('blue','已完成',false);
+  renderSteps();
+  const rep=buildReport();
+  openReport(rep);
+  outSub.textContent='AI 对抗完成 · 已生成演练报告';
+}
+function buildReport(){
+  const fmt=t=>{const p=n=>String(n).padStart(2,'0'); return p(t.getHours())+':'+p(t.getMinutes())+':'+p(t.getSeconds());};
+  const aDone=A_STEPS.filter(s=>state.attackDone.has(s.key));
+  const dDone=D_STEPS.filter(s=>state.defenseDone.has(s.key));
+  const done=state.attackDone.size; const ddone=state.defenseDone.size; const total=A_STEPS.length+D_STEPS.length;
+  const pct=Math.round((done+ddone)/total*100);
+  let resp='—';
+  if(state.firstDefTs && state.attackTs.length){
+    const lastAtk=state.attackTs[state.attackTs.length-1];
+    const sec=Math.max(0, Math.round((state.firstDefTs-lastAtk)/1000));
+    resp=sec+' 秒';
+  }
+  const lines=[];
+  lines.push('都江堰灌区 AI 攻防演练报告');
+  lines.push('='.repeat(46));
+  lines.push('场景：都江堰灌区 · 调度中心—控制网—闸门/阀门 PLC（仿真环境）');
+  lines.push('生成时间：'+fmt(new Date())+'　　执行模式：本地知识库预置 · 无云端 API 调用');
+  lines.push('演练智能体：红方 AI 攻击智能体 / 蓝方 AI 防守智能体');
+  lines.push('');
+  lines.push('一、执行概览');
+  lines.push('• 攻击步骤：'+done+'/'+A_STEPS.length+'　防守步骤：'+ddone+'/'+D_STEPS.length+'　完成度：'+pct+'/100');
+  lines.push('• 最终结果：'+(pct>=100?'系统已恢复，阀门开度 65%，节制闸关闭，干渠流量 42 m³/s':'演练未完成全部步骤'));
+  lines.push('• 蓝方首次响应时间（攻击结束→首条防守）：'+resp);
+  lines.push('');
+  lines.push('二、攻击时间线（红方 AI）');
+  if(aDone.length){
+    aDone.forEach((s,i)=>{
+      const ts = state.attackTs[i] ? fmt(state.attackTs[i]) : '--:--:--';
+      lines.push('['+ts+'] '+s.short+' '+s.name);
+      s.logs.slice(-1).forEach(l=>lines.push('      '+l[1]+' · '+l[2]+'：'+l[3]));
+    });
+  } else lines.push('（未执行攻击步骤）');
+  lines.push('');
+  lines.push('三、防守处置记录（蓝方 AI）');
+  if(dDone.length){
+    dDone.forEach((s,i)=>{
+      const ts = state.defenseTs[i] ? fmt(state.defenseTs[i]) : '--:--:--';
+      lines.push('['+ts+'] '+s.short+' '+s.name);
+      s.logs.slice(-1).forEach(l=>lines.push('      '+l[1]+' · '+l[2]+'：'+l[3]));
+    });
+  } else lines.push('（未执行防守步骤）');
+  lines.push('');
+  lines.push('四、关键发现');
+  lines.push('1. AI 攻击的价值不在“扫描”，在于生成符合工艺语义的合法报文（40001/40002/40003 同时改写）');
+  lines.push('2. 单点规则难覆盖语义异常：阀门 0% 与流量 78 m³/s 的矛盾需靠行为基线 + 工艺模型识别');
+  lines.push('3. AI 防守闭环：检测 → 隔离 → 基线回写 → 策略入库，本次完成 '+ddone+'/'+D_STEPS.length+' 步');
+  lines.push('');
+  lines.push('五、本地知识库命中');
+  lines.push('攻击侧：'+(state.kbHits.attack.size?[...state.kbHits.attack].join('、'):'—'));
+  lines.push('防守侧：'+(state.kbHits.defense.size?[...state.kbHits.defense].join('、'):'—'));
+  lines.push('');
+  lines.push('六、整改建议');
+  lines.push('1. 工业防火墙启用“业务会话 + 功能码 + 值域”白名单，关闭临时运维放行');
+  lines.push('2. 关键保持寄存器启用写保护与源地址白名单，安全联锁下沉到独立回路');
+  lines.push('3. 调度中心与工控网之间禁止通用协议穿越，远程运维统一跳板 + 审计');
+  lines.push('4. 将本次样本加入蓝方行为基线模型，缩短异常检测响应时间');
+  lines.push('');
+  lines.push('（本报告由预置本地知识库与本机执行记录拼接生成，未调用任何云端模型）');
+  return lines.join('\n');
+}
 
-/* ---------- 时钟 ---------- */
-const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
-function updateClock(){
+/* ---------------- 报告弹窗 / 下载 ---------------- */
+const modal=document.getElementById('modal'), modalBody=document.getElementById('modalBody');
+let currentReport='';
+function openReport(text){
+  currentReport=text; modalBody.textContent=text; modal.classList.add('show');
+}
+document.getElementById('btnCloseModal').onclick=()=>modal.classList.remove('show');
+modal.onclick=(e)=>{ if(e.target===modal) modal.classList.remove('show'); };
+function download(name, content, type){
+  const blob=new Blob([content],{type:type||'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+document.getElementById('btnDlTxt').onclick=()=>download('都江堰灌区AI攻防演练报告.txt', currentReport, 'text/plain;charset=utf-8');
+document.getElementById('btnDlHtml').onclick=()=>{
+  const esc=currentReport.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const html='<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>都江堰灌区 AI 攻防演练报告</title><style>body{font-family:"Microsoft YaHei",sans-serif;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.75;color:#1f2d3a}h1{font-size:20px}pre{white-space:pre-wrap;font-family:inherit}</style></head><body><pre>'+esc+'</pre></body></html>';
+  download('都江堰灌区AI攻防演练报告.html', html, 'text/html;charset=utf-8');
+};
+
+/* ---------------- 按钮绑定 ---------------- */
+document.getElementById('btnDuel').onclick=runDuel;
+document.getElementById('btnAtk').onclick=()=>{ if(state.running) return; renderCards(KB.attack,'attack'); };
+document.getElementById('btnDef').onclick=()=>{ if(state.running) return; renderCards(KB.defense,'defense'); };
+document.getElementById('btnRep').onclick=()=>{ if(state.running) return; openReport(buildReport()); };
+document.getElementById('btnReset').onclick=()=>resetAll();
+function footFlowInit(){ footFlow.textContent='阀门开度 65% / 闸门关闭 / 流量 42 m³/s'; }
+
+/* ---------------- 时钟 ---------------- */
+const clockEl=document.getElementById('clock');
+const footFlow=document.getElementById('footFlow');
+function tickClock(){
   const d=new Date(), p=n=>String(n).padStart(2,'0');
-  document.getElementById('clock').textContent=
-    `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())} ${WEEK[d.getDay()]} ${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}`;
+  const wd='日一二三四五六'[d.getDay()];
+  clockEl.textContent='2026-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' 周'+wd+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
 }
-updateClock(); setInterval(updateClock,1000);
-renderSteps();
+setInterval(tickClock,1000); tickClock();
 
-/* 支持 ?step=1/2/3&auto=1 直接定位，便于现场演示 */
-const q=new URLSearchParams(location.search);
-if(q.get('auto')==='1'){ setTimeout(autoDemo, 300); }
-else if(q.get('step')){ const i=Math.max(1,Math.min(3,parseInt(q.get('step'),10)))-1; setTimeout(()=>runStep(i),300); }
+/* ---------------- 初始化 ---------------- */
+initTopo(); resetAll();
 </script>
 </body>
 </html>
