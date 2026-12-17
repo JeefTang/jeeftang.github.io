@@ -35,9 +35,20 @@
   main{flex:1; display:flex; min-height:0;}
   #left{flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; padding:10px 0 8px 12px; gap:8px;}
   .card{background:rgba(9,27,49,.86); border:1px solid var(--line); border-radius:8px; position:relative; overflow:hidden;}
-  #sceneWrap{flex:1.15; min-height:210px;}
-  #sceneWrap .cap{position:absolute; left:12px; top:8px; font-size:12px; color:var(--muted); letter-spacing:1px; z-index:3;}
-  #scene{width:100%; height:100%; display:block;}
+  #sceneWrap{flex:1.55; min-height:260px; display:flex; align-items:center; justify-content:center; background:#04112a;}
+  #photoFrame{position:relative; height:100%; aspect-ratio:4/3; max-width:100%; overflow:hidden; background:#04112a;}
+  #scenePhoto{width:100%; height:100%; object-fit:cover; display:block; filter:saturate(1.02) contrast(1.02);}
+  #fxOverlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+  .fxLbl{font-size:15px; font-weight:700; fill:#eaf8ff; letter-spacing:2px;
+    paint-order:stroke; stroke:#061324; stroke-width:5px; stroke-linejoin:round;}
+  #hud{position:absolute; left:10px; bottom:10px; display:flex; gap:6px; flex-wrap:wrap; z-index:6;}
+  .hchip{display:flex; align-items:center; gap:5px; font-size:10.5px; color:#9fc4e2;
+    background:rgba(6,19,36,.82); border:1px solid rgba(57,208,255,.35); border-radius:4px; padding:3px 7px;}
+  .hchip b{color:#eaf8ff; font-weight:600;}
+  #hud.attack .hchip{border-color:rgba(255,77,94,.55);}
+  #hud.attack .hchip b{color:#ffb3ba;}
+  #hud.ok .hchip{border-color:rgba(53,224,138,.5);}
+  #hud.ok .hchip b{color:#a7f5cd;}
 
   .alarm{position:absolute; left:50%; top:8px; transform:translateX(-50%); z-index:5;
     padding:4px 14px; border-radius:16px; font-size:12px; font-weight:700; letter-spacing:.5px;
@@ -134,20 +145,30 @@
   footer b{color:#bfe6ff; font-weight:500;}
 
   /* scene animation */
-  .flow{stroke-dasharray:14 20; animation:dashmove 1.3s linear infinite;}
   @keyframes dashmove{to{stroke-dashoffset:-68;}}
-  #scene.surge .flow{animation-duration:.32s; stroke:#ffffff;}
-  #scene.fast .flow{animation-duration:.55s;}
-  #gateLeaf{transition:transform .7s ease;}
-  #scene.gateopen #gateLeaf{transform:translateY(-42px);}
-  #valveG{transition:opacity .4s;}
-  #scene.valvefrozen #valveG{opacity:.35; filter:grayscale(1);}
-  #scene.valvefrozen #valveSpin{animation:spin 2.4s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
-  #scene .lbl{font-size:11px; fill:#3c5f56; letter-spacing:.5px;}
-  #scene .lbl2{font-size:10px; fill:#2e4d47;}
-  #waterText{font-size:12px; font-weight:700; fill:#1d6a8a;}
-  #scene.surge #waterText{fill:#d43a4a;}
+  .flowPipe{animation:dashmove 1.2s linear infinite;}
+  .flowRiver{opacity:.75; animation:dashmove 1.6s linear infinite;}
+  #sceneWrap.fast .flowPipe{animation-duration:.5s;}
+  #sceneWrap.surge .flowPipe{animation-duration:.28s; stroke:#ffffff;}
+  #sceneWrap.surge .flowRiver{animation-duration:.4s; stroke:#ffffff; opacity:1;}
+  #sceneWrap.attack .flowPipe{stroke:#ffd0a0;}
+  #sceneWrap.attack .flowRiver{stroke:#ffd0a0;}
+  #gateL,#gateR{transition:transform .7s ease;}
+  #sceneWrap.gateopen #gateL{transform:translateX(-34px);}
+  #sceneWrap.gateopen #gateR{transform:translateX(34px);}
+  #impeller{transform-box:fill-box; transform-origin:center; animation:spin 1.4s linear infinite;}
+  #sceneWrap.fast #impeller{animation-duration:.45s;}
+  #sceneWrap.surge #impeller{animation-duration:.28s;}
+  #sceneWrap.pumpstop #impeller{animation-play-state:paused;}
+  #sceneWrap.pumpstop #pumpHalo{opacity:.12;}
+  #pumpHalo{transition:opacity .4s;}
+  #valveFx{transition:opacity .4s, filter .4s;}
+  #sceneWrap.valvefrozen #valveFx{filter:grayscale(1) brightness(.75);}
+  #sceneWrap.valvefrozen #valveFx text{opacity:1;}
+  #valveHandle{transform-box:fill-box; transform-origin:center; transition:transform .7s ease;}
+  #sceneWrap.valveclosed #valveHandle{transform:rotate(90deg);}
+  #sceneWrap.valvefrozen #valveHandle{transform:rotate(90deg);}
   #scenePhase{position:absolute; right:12px; top:8px; z-index:4; font-size:11px; padding:3px 10px; border-radius:12px;
     border:1px solid rgba(57,208,255,.4); background:rgba(6,19,36,.7); color:#8fdcff;}
   #scenePhase.attack{border-color:rgba(255,77,94,.6); color:#ffa8b0;}
@@ -177,105 +198,14 @@
 
   <main>
     <div id="left">
-      <div class="card" id="sceneWrap">
-        <div class="cap">灌区实景演示区 · 都江堰渠首 — 灌区干渠</div>
-        <div id="scenePhase">当前阶段：正常</div>
-        <div class="alarm" id="alarm">检测到异常指令</div>
-        <svg id="scene" viewBox="0 0 900 340" preserveAspectRatio="xMidYMid slice" aria-label="都江堰灌区实景">
-          <defs>
-            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#9fd0e6"/><stop offset="1" stop-color="#dcefe3"/>
-            </linearGradient>
-            <linearGradient id="mtn" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#7fb3a2"/><stop offset="1" stop-color="#a9cfbd"/>
-            </linearGradient>
-            <linearGradient id="mtn2" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#9cc4b4"/><stop offset="1" stop-color="#c2dfd0"/>
-            </linearGradient>
-            <linearGradient id="river" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#5fb6dc"/><stop offset="1" stop-color="#8ad4ee"/>
-            </linearGradient>
-            <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#7cc48a"/><stop offset="1" stop-color="#4f9c6b"/>
-            </linearGradient>
-          </defs>
-
-          <!-- 天与山 -->
-          <rect width="900" height="340" fill="url(#sky)"/>
-          <path d="M0 96 L90 42 L170 88 L250 30 L330 86 L420 20 L510 84 L600 46 L690 92 L780 38 L870 88 L900 70 L900 150 L0 150 Z" fill="url(#mtn2)"/>
-          <path d="M0 118 L80 78 L150 112 L220 66 L300 116 L390 64 L470 114 L560 80 L650 120 L740 72 L820 118 L900 96 L900 170 L0 170 Z" fill="url(#mtn)"/>
-          <path d="M420 20 L440 34 L452 28 L470 40 L478 34" stroke="#ffffff" stroke-width="3" fill="none" opacity=".75"/>
-          <text x="436" y="54" class="lbl2" fill="#4d6b62">青城山</text>
-
-          <!-- 岷江来水 -->
-          <path d="M0 98 C70 104 120 118 168 132 L236 148 L468 148 L468 190 L236 190 C180 176 110 166 0 160 Z" fill="url(#river)"/>
-          <path class="flow" d="M0 128 C80 132 140 146 236 166 L468 166" stroke="#e6f8ff" stroke-width="2.6" fill="none" opacity=".85"/>
-
-          <!-- 鱼嘴 -->
-          <polygon points="196,132 236,148 250,143 218,128" fill="#cfe4d4" stroke="#93b8a4" stroke-width="1.5"/>
-          <text x="186" y="124" class="lbl">鱼嘴</text>
-          <text x="186" y="137" class="lbl2">分水堤</text>
-
-          <!-- 飞沙堰 -->
-          <rect x="292" y="130" width="16" height="60" fill="#d6e7da" stroke="#93b8a4" stroke-width="1"/>
-          <text x="272" y="124" class="lbl">飞沙堰</text>
-
-          <!-- 宝瓶口 -->
-          <path d="M446 116 L466 132 L466 198 L446 214 Z" fill="#5f8f7e"/>
-          <path d="M486 116 L466 132 L466 198 L486 214 Z" fill="#5f8f7e"/>
-          <text x="440" y="228" class="lbl">宝瓶口</text>
-
-          <!-- 灌区干渠 -->
-          <rect x="466" y="146" width="434" height="48" fill="#a8dcee"/>
-          <rect x="466" y="140" width="434" height="8" fill="#d9ecdf"/>
-          <rect x="466" y="190" width="434" height="8" fill="#d9ecdf"/>
-          <path class="flow" d="M470 170 H 900" stroke="#e6f8ff" stroke-width="3" fill="none" opacity=".9"/>
-
-          <!-- 灌区农田 -->
-          <rect x="470" y="204" width="430" height="136" fill="url(#field)"/>
-          <g stroke="#2f7350" stroke-width="1" opacity=".5">
-            <path d="M470 236 H900 M470 268 H900 M470 300 H900 M470 332 H900"/>
-            <path d="M520 204 V340 M580 204 V340 M640 204 V340 M700 204 V340 M760 204 V340 M820 204 V340 M880 204 V340"/>
-          </g>
-          <text x="480" y="258" class="lbl" fill="#1e5038">灌区农田</text>
-          <text x="480" y="274" class="lbl2" fill="#2b6a4a">水稻 / 制种基地</text>
-
-          <!-- 闸门 -->
-          <g id="gateG">
-            <rect x="628" y="104" width="6" height="96" fill="#6a7f8c"/>
-            <rect x="666" y="104" width="6" height="96" fill="#6a7f8c"/>
-            <rect x="626" y="100" width="48" height="8" fill="#7d939f"/>
-            <g id="gateLeaf">
-              <rect x="636" y="112" width="28" height="60" rx="2" fill="#b9c9d2" stroke="#5f727e" stroke-width="2"/>
-              <path d="M636 126 H664 M636 142 H664 M636 158 H664" stroke="#7d929e" stroke-width="2"/>
-            </g>
-            <text x="622" y="216" class="lbl">节制闸</text>
-            <text x="622" y="229" class="lbl2" id="gateState">闸门：关闭</text>
-          </g>
-
-          <!-- 阀门 -->
-          <g id="valveG">
-            <rect x="742" y="158" width="14" height="24" fill="#b9c9d2" stroke="#5f727e" stroke-width="2"/>
-            <polygon points="756,158 780,166 780,174 756,182" fill="#b9c9d2" stroke="#5f727e" stroke-width="2"/>
-            <rect x="758" y="146" width="5" height="16" fill="#7d939f"/>
-            <g id="valveSpin" style="transform-origin:760px 144px;">
-              <rect x="748" y="140" width="24" height="5" rx="2" fill="#e0b04a" stroke="#8a6a1f" stroke-width="1"/>
-            </g>
-            <text x="742" y="212" class="lbl">调节阀</text>
-            <text x="742" y="225" class="lbl2" id="valveState">阀门：开度 65%</text>
-          </g>
-
-          <!-- 流量计 -->
-          <g>
-            <rect x="826" y="146" width="16" height="48" rx="3" fill="#0f2f4a" stroke="#39d0ff" stroke-width="1.5"/>
-            <text x="800" y="138" class="lbl2" fill="#2e4d47">流量计</text>
-            <text id="waterText" x="800" y="236">42 m³/s</text>
-          </g>
-
-          <!-- 上游水位 -->
-          <text x="18" y="118" class="lbl" fill="#2e5c55">岷江来水</text>
-          <text x="18" y="145" class="lbl2" fill="#34655c">水位正常</text>
-        </svg>
+      <div class="card" id="topoWrap">
+        <div class="cap">攻防路径拓扑 · 调度中心 → 控制网 → PLC / 闸门 / 阀门 / 水泵</div>
+        <div id="topoBox">
+          <svg id="topoSvg" viewBox="0 0 900 210" preserveAspectRatio="none">
+            <g id="edges"></g>
+          </svg>
+          <div id="nodes"></div>
+        </div>
       </div>
 
       <div class="card phasebar" id="phasebar">
@@ -285,13 +215,75 @@
         <div class="ph recover" data-ph="recover"><span class="num">4</span>恢复态 · 系统复位</div>
       </div>
 
-      <div class="card" id="topoWrap">
-        <div class="cap">攻防路径拓扑 · 调度中心 → 控制网 → PLC / 闸门 / 阀门</div>
-        <div id="topoBox">
-          <svg id="topoSvg" viewBox="0 0 900 210" preserveAspectRatio="none">
-            <g id="edges"></g>
+      <div class="card" id="sceneWrap">
+        <div id="scenePhase">当前阶段：正常</div>
+        <div class="alarm" id="alarm">检测到异常指令</div>
+        <div id="photoFrame">
+          <img id="scenePhoto" src="scene.jpg" alt="都江堰灌区实景底图">
+          <!-- 叠加动效层：闸门 / 水泵 / 阀门 / 管道水流 -->
+          <svg id="fxOverlay" viewBox="0 0 800 600" preserveAspectRatio="none" aria-label="阀门水泵动效层">
+            <defs>
+              <radialGradient id="pumpGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#39d0ff" stop-opacity=".55"/>
+                <stop offset="100%" stop-color="#39d0ff" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#e7f2fa"/><stop offset="1" stop-color="#7f98aa"/>
+              </linearGradient>
+            </defs>
+
+            <!-- 管道 -->
+            <path d="M 120 498 H 380 M 452 498 H 790" stroke="#10324b" stroke-width="18" fill="none" stroke-linecap="round"/>
+            <path d="M 120 498 H 380 M 452 498 H 790" stroke="#2b6f95" stroke-width="10" fill="none" stroke-linecap="round"/>
+            <path id="pipeFlow" class="flowPipe" d="M 120 498 H 380 M 452 498 H 790" stroke="#9fe6ff" stroke-width="4" fill="none" stroke-dasharray="14 22"/>
+
+            <!-- 闸门（双扉） -->
+            <g id="gateFx" transform="translate(300,352)">
+              <rect x="-14" y="-10" width="12" height="156" rx="3" fill="#5e7787" stroke="#2c4352" stroke-width="2"/>
+              <rect x="82" y="-10" width="12" height="156" rx="3" fill="#5e7787" stroke="#2c4352" stroke-width="2"/>
+              <rect x="-30" y="-22" width="140" height="14" rx="3" fill="#8ba3b2" stroke="#2c4352" stroke-width="2"/>
+              <g id="gateL"><rect x="0" y="0" width="36" height="132" rx="2" fill="url(#metal)" stroke="#2c4352" stroke-width="2"/>
+                <path d="M2 30 H34 M2 62 H34 M2 94 H34" stroke="#5e7787" stroke-width="3"/></g>
+              <g id="gateR"><rect x="46" y="0" width="36" height="132" rx="2" fill="url(#metal)" stroke="#2c4352" stroke-width="2"/>
+                <path d="M48 30 H80 M48 62 H80 M48 94 H80" stroke="#5e7787" stroke-width="3"/></g>
+              <text x="20" y="-32" class="fxLbl">闸门</text>
+            </g>
+
+            <!-- 水泵 -->
+            <g id="pumpFx" transform="translate(500,498)">
+              <circle r="52" fill="url(#pumpGlow)" id="pumpHalo"/>
+              <circle r="34" fill="#12364f" stroke="#7fd8ff" stroke-width="3"/>
+              <g id="impeller">
+                <path d="M0 -26 C10 -14 10 -6 4 0 L0 0 Z" fill="#9fe6ff"/>
+                <path d="M0 -26 C10 -14 10 -6 4 0 L0 0 Z" fill="#9fe6ff" transform="rotate(90)"/>
+                <path d="M0 -26 C10 -14 10 -6 4 0 L0 0 Z" fill="#9fe6ff" transform="rotate(180)"/>
+                <path d="M0 -26 C10 -14 10 -6 4 0 L0 0 Z" fill="#9fe6ff" transform="rotate(270)"/>
+                <circle r="5" fill="#eaf8ff"/>
+              </g>
+              <text x="-18" y="-62" class="fxLbl">水泵</text>
+            </g>
+
+            <!-- 调节阀 -->
+            <g id="valveFx" transform="translate(650,498)">
+              <polygon points="-30,-18 0,0 -30,18" fill="url(#metal)" stroke="#2c4352" stroke-width="2"/>
+              <polygon points="30,-18 0,0 30,18" fill="url(#metal)" stroke="#2c4352" stroke-width="2"/>
+              <rect x="-4" y="-40" width="8" height="24" fill="#7f98aa" stroke="#2c4352" stroke-width="1.5"/>
+              <g id="valveHandle"><rect x="-26" y="-46" width="52" height="8" rx="3" fill="#e0b04a" stroke="#8a6a1f" stroke-width="1.5"/></g>
+              <circle r="7" fill="#e0b04a" stroke="#8a6a1f" stroke-width="1.5"/>
+              <text x="-18" y="42" class="fxLbl">调节阀</text>
+            </g>
+
+            <!-- 河道水流 -->
+            <path id="riverFlow" class="flowRiver" d="M 40 566 C 200 548 340 588 500 566 C 620 550 700 580 790 562" stroke="#c9f1ff" stroke-width="5" fill="none" stroke-dasharray="18 28"/>
           </svg>
-          <div id="nodes"></div>
+
+          <!-- 状态 HUD -->
+          <div id="hud">
+            <div class="hchip"><span>闸门</span><b id="gateState">关闭</b></div>
+            <div class="hchip"><span>水泵</span><b id="pumpState">运行 2900 rpm</b></div>
+            <div class="hchip"><span>阀门</span><b id="valveState">开度 65%</b></div>
+            <div class="hchip"><span>流量</span><b id="waterText">42 m³/s</b></div>
+          </div>
         </div>
       </div>
     </div>
@@ -447,7 +439,7 @@ const A_STEPS = [
      ['10.10.1.42','闸门 PLC','写寄存器','40002 = 100 → 节制闸全开'],
      ['10.10.1.42','闸门 PLC','写寄存器','40003 = 78 → 流量设定上调，掩盖异常过流']
    ],
-   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'检测到异常指令：阀门冻结 · 闸门开启', alarmCls:'', phaseText:'攻击态'},
+   fx:{valve:'frozen', gate:'open', water:'fast', pump:'high', alarm:'检测到异常指令：阀门冻结 · 闸门开启', alarmCls:'', phaseText:'攻击态'},
    kb:['KB-A03']},
   {key:'a4', short:'A4', name:'物理后果 · 水流异常通过', targets:['mon'],
    think:'核对物理效果：流量 42→78 m³/s，渠道超警戒，攻击目标达成',
@@ -457,7 +449,7 @@ const A_STEPS = [
      ['10.10.1.41','阀门 PLC','执行反馈','阀门仍处于 0% 冻结状态，无法本地复位'],
      ['198.51.100.7','红方 AI 演练机','攻击完成','物理效果验证通过，记录本次攻击链']
    ],
-   fx:{valve:'frozen', gate:'open', water:'surge', alarm:'紧急：干渠流量 78 m³/s 超警戒 · 阀门冻结', alarmCls:'', phaseText:'攻击态'},
+   fx:{valve:'frozen', gate:'open', water:'surge', pump:'surge', alarm:'紧急：干渠流量 78 m³/s 超警戒 · 阀门冻结', alarmCls:'', phaseText:'攻击态'},
    kb:['KB-A04']}
 ];
 
@@ -480,7 +472,7 @@ const D_STEPS = [
      ['10.20.1.22','终端安全','隔离','调度中心失陷终端隔离至修复区'],
      ['10.20.1.30','控制网交换机','端口加固','关闭镜像口，启用端口安全，清除异常代理']
    ],
-   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'蓝方 AI：攻击源已隔离，异常会话已阻断', alarmCls:'info', phaseText:'防御态'},
+   fx:{valve:'frozen', gate:'open', water:'fast', pump:'stop', alarm:'蓝方 AI：攻击源已隔离，异常会话已阻断', alarmCls:'info', phaseText:'防御态'},
    kb:['KB-D02']},
   {key:'d3', short:'D3', name:'控制器恢复 · 基线回写', targets:['plc_gate','plc_valve','mon'],
    think:'校验 PLC 程序与基线，回写 40001/40002/40003，解冻阀门并关闭闸门',
@@ -490,7 +482,7 @@ const D_STEPS = [
      ['10.20.1.42','闸门 PLC','回写寄存器','40002 = 0，40003 = 42 → 节制闸关闭'],
      ['10.20.1.50','水情监测','恢复采样','流量回落至 52 m³/s，水位接近正常']
    ],
-   fx:{valve:'thaw', gate:'closed', water:'normal', alarm:'蓝方 AI：控制器已恢复，阀门解冻 / 闸门关闭', alarmCls:'info', phaseText:'防御态'},
+   fx:{valve:'thaw', gate:'closed', water:'normal', pump:'stop', alarm:'蓝方 AI：控制器已恢复，阀门解冻 / 闸门关闭', alarmCls:'info', phaseText:'防御态'},
    kb:['KB-D03']},
   {key:'d4', short:'D4', name:'复盘加固 · 策略入库', targets:['dispatch','fw','sw','plc_gate','plc_valve','mon'],
    think:'把本次样本加入行为基线，更新白名单与写保护，生成整改清单',
@@ -558,31 +550,40 @@ function highlightEdges(targets){
 }
 
 /* ---------------- 场景与阶段 ---------------- */
-const sceneEl=document.getElementById('scene');
+const sceneWrap=document.getElementById('sceneWrap');
 const alarmEl=document.getElementById('alarm');
 const scenePhase=document.getElementById('scenePhase');
 const phasebar=document.querySelectorAll('#phasebar .ph');
 const waterText=document.getElementById('waterText');
 const valveState=document.getElementById('valveState');
 const gateState=document.getElementById('gateState');
+const pumpState=document.getElementById('pumpState');
+const hudEl=document.getElementById('hud');
 
 function applyFx(fx){
   if(!fx) fx={};
-  sceneEl.classList.remove('valvefrozen','gateopen','fast','surge');
-  if(fx.valve==='frozen'){ sceneEl.classList.add('valvefrozen'); valveState.textContent='阀门：冻结 0%'; }
-  else if(fx.valve==='thaw'){ valveState.textContent='阀门：解冻中 → 65%'; }
-  else { valveState.textContent='阀门：开度 65%'; }
+  sceneWrap.classList.remove('valvefrozen','gateopen','fast','surge','attack','pumpstop','valveclosed');
+  hudEl.className='';
+  if(fx.valve==='frozen'){ sceneWrap.classList.add('valvefrozen','valveclosed'); valveState.textContent='冻结 0%'; }
+  else if(fx.valve==='thaw'){ sceneWrap.classList.add('valveclosed'); valveState.textContent='解冻中 → 65%'; }
+  else { valveState.textContent='开度 65%'; }
 
-  if(fx.gate==='open'){ sceneEl.classList.add('gateopen'); gateState.textContent='闸门：全开'; }
-  else { gateState.textContent='闸门：关闭'; }
+  if(fx.gate==='open'){ sceneWrap.classList.add('gateopen'); gateState.textContent='全开 100%'; }
+  else { gateState.textContent=fx.valve==='thaw'?'关闭中…':'关闭'; }
 
-  if(fx.water==='fast'){ sceneEl.classList.add('fast'); waterText.textContent='78 m³/s'; }
-  else if(fx.water==='surge'){ sceneEl.classList.add('fast','surge'); waterText.textContent='78 m³/s ↑'; }
-  else { waterText.textContent='42 m³/s'; }
+  if(fx.water==='fast'){ sceneWrap.classList.add('fast'); waterText.textContent='78 m³/s'; pumpState.textContent='异常 3800 rpm'; }
+  else if(fx.water==='surge'){ sceneWrap.classList.add('fast','surge'); waterText.textContent='78 m³/s ↑'; pumpState.textContent='过载 4200 rpm'; }
+  else { waterText.textContent='42 m³/s'; pumpState.textContent='运行 2900 rpm'; }
+
+  if(fx.water==='fast'||fx.water==='surge'){ sceneWrap.classList.add('attack'); hudEl.className='attack'; }
+  if(fx.pump==='stop'){ sceneWrap.classList.add('pumpstop'); pumpState.textContent='已停机隔离'; hudEl.className='ok'; }
+  if(fx.alarmCls==='ok'){ hudEl.className='ok'; }
 
   if(fx.alarm){ alarmEl.textContent=fx.alarm; alarmEl.className='alarm show '+(fx.alarmCls||''); }
   else { alarmEl.className='alarm'; }
-  footFlow.textContent = (fx.valve==='frozen'?'阀门冻结 0%':(fx.water==='normal'?'阀门开度 65%':'阀门开度 65%'))+' / '+(fx.gate==='open'?'闸门全开':'闸门关闭')+' / 流量 '+(fx.water==='normal'?'42':'78')+' m³/s';
+  footFlow.textContent =
+    (fx.valve==='frozen'?'阀门冻结 0%':(fx.valve==='thaw'?'阀门解冻中':'阀门开度 65%'))+' / '+
+    (fx.gate==='open'?'闸门全开':'闸门关闭')+' / 水泵 '+(fx.pump==='stop'?'停机':(fx.water==='surge'?'4200rpm':(fx.water==='fast'?'3800rpm':'2900rpm')))+' / 流量 '+(fx.water==='normal'?'42':'78')+' m³/s';
 }
 
 function setPhase(ph){
