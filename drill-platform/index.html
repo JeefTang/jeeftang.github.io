@@ -250,6 +250,18 @@
   html.mobile footer .spacer{display:none;}
   html.mobile .modalBox{width:94vw; max-height:88vh;}
   html.mobile .modalBd{font-size:12px; padding:12px;}
+
+  /* 窄屏下切回「电脑版」时：压缩页眉，保证「手机版」切换按钮始终可见可点 */
+  @media (max-width:820px){
+    html:not(.mobile) header{flex-wrap:wrap; height:auto; padding:8px 10px; gap:6px; position:sticky; top:0; z-index:40;}
+    html:not(.mobile) header .spacer{display:none;}
+    html:not(.mobile) header .tag{display:none;}
+    html:not(.mobile) .clock{display:none;}
+    html:not(.mobile) h1{font-size:14px; letter-spacing:0; white-space:normal;}
+    html:not(.mobile) .brand{flex:1 1 auto; min-width:0;}
+    html:not(.mobile) .brand .mark{width:26px; height:26px; font-size:12px;}
+    html:not(.mobile) .viewToggle{padding:8px 12px; font-size:13px; margin-left:auto;}
+  }
 </style>
 </head>
 <body>
