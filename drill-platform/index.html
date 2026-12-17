@@ -83,6 +83,15 @@
   @keyframes nodePulse{50%{box-shadow:0 0 22px rgba(255,77,94,.85);}}
 
   #right{width:430px; flex:0 0 430px; display:flex; flex-direction:column; min-height:0; padding:10px 12px 8px 8px; gap:8px;}
+  .modeTabs{display:flex; gap:6px; flex:0 0 auto;}
+  .modeTabs .mtab{flex:1; padding:6px 8px; font-size:11.5px; border:1px solid var(--line); border-radius:6px;
+    background:rgba(10,34,62,.6); color:#9fc4e2; cursor:pointer; transition:all .2s;}
+  .modeTabs .mtab:hover{background:rgba(57,208,255,.12); border-color:var(--cyan-dim);}
+  .modeTabs .mtab.active{color:#eaf8ff; border-color:var(--cyan); background:rgba(57,208,255,.14); box-shadow:0 0 12px rgba(57,208,255,.16) inset;}
+  .panel{flex:1; min-height:0; display:flex; flex-direction:column; gap:8px;}
+  #tOutWrap{background:#04101f;}
+  #tOutBody pre{font-family:ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace; font-size:10.5px; line-height:1.65; color:#bfe8d7;}
+  #tOutBody .hint{font-size:11.5px;}
   .agents{display:flex; gap:8px; flex:0 0 auto;}
   .agent{flex:1; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:rgba(9,27,49,.86); min-width:0;}
   .agent.red{border-color:rgba(255,77,94,.45);}
@@ -105,7 +114,7 @@
   button:disabled{opacity:.45; cursor:not-allowed;}
   button.ghost{border-color:#274a6d; background:rgba(10,34,62,.5); color:#9fc4e2;}
 
-  #stepsWrap{flex:0 0 auto; max-height:146px; overflow:auto; border:1px solid var(--line); border-radius:8px; background:rgba(9,27,49,.86);}
+  #stepsWrap,#tStepsWrap{flex:0 0 auto; max-height:146px; overflow:auto; border:1px solid var(--line); border-radius:8px; background:rgba(9,27,49,.86);}
   .step{display:flex; gap:8px; padding:6px 10px; border-bottom:1px solid rgba(30,75,122,.35); cursor:pointer; align-items:flex-start;}
   .step:last-child{border-bottom:none;}
   .step:hover{background:rgba(57,208,255,.06);}
@@ -116,13 +125,13 @@
   .step.active{background:rgba(57,208,255,.1);}
   .step.active .tx{color:#eaf8ff;}
 
-  #outWrap{flex:1; min-height:120px; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:8px;
+  #outWrap,#tOutWrap{flex:1; min-height:120px; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:8px;
     background:rgba(8,22,41,.92); overflow:hidden;}
-  #outHead{flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:7px 10px; border-bottom:1px solid rgba(30,75,122,.5);
+  #outHead,#tOutHead{flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:7px 10px; border-bottom:1px solid rgba(30,75,122,.5);
     font-size:11.5px; color:var(--muted);}
-  #outHead b{color:#bfe6ff; font-weight:600;}
-  #outBody{flex:1; overflow:auto; padding:10px 12px; font-size:12px; line-height:1.65;}
-  #outBody pre{white-space:pre-wrap; word-break:break-word; font-family:inherit; color:#d3e9fb;}
+  #outHead b,#tOutHead b{color:#bfe6ff; font-weight:600;}
+  #outBody,#tOutBody{flex:1; overflow:auto; padding:10px 12px; font-size:12px; line-height:1.65;}
+  #outBody pre,#tOutBody pre{white-space:pre-wrap; word-break:break-word; font-family:inherit; color:#d3e9fb;}
   .hint{color:var(--muted); font-size:11.5px; line-height:1.7;}
   .kbcue{font-size:10.5px; color:#8fd7b8; margin-bottom:8px; border-left:2px solid rgba(53,224,138,.5); padding-left:8px;}
   .kbcard{border:1px solid rgba(57,208,255,.25); border-left:3px solid var(--cyan); border-radius:5px;
@@ -303,6 +312,11 @@
     </div>
 
     <div id="right">
+      <div class="modeTabs">
+        <button class="mtab active" id="tabAI">AI 智能体攻防</button>
+        <button class="mtab" id="tabTrad">传统攻防 · 模拟黑客</button>
+      </div>
+      <div class="panel" id="panelAI">
       <div class="agents">
         <div class="agent red" id="agentRed">
           <div class="hd"><span class="dot2" id="redDot"></span>红方 · AI 攻击智能体<span class="st" id="redSt">待命</span></div>
@@ -330,6 +344,31 @@
         <div id="outHead"><b>智能体输出</b><span id="outSub">本地知识库拼接 · 无云端 API 调用</span></div>
         <div id="outBody"><div class="hint">点击「AI 攻防对抗演示」，红蓝两个智能体将自主完成一轮“攻击 → 检测 → 处置 → 复盘”。<br>也可分别点击「生成攻击剧本」「生成防守策略」「生成演练报告」查看智能体输出。</div></div>
       </div>
+      </div>
+      <div class="panel" id="panelTrad" style="display:none">
+        <div class="agents">
+          <div class="agent red">
+            <div class="hd"><span class="dot2" id="tAtkDot"></span>黑方 · 模拟黑客（人工）<span class="st" id="tAtkSt">待命</span></div>
+            <div class="desc" id="tAtkDesc">手工扫描 → 口令爆破 → 漏洞利用 → 改写 PLC 寄存器</div>
+            <div class="kb" id="tAtkTip">工具：nmap / hydra / python-modbus</div>
+          </div>
+          <div class="agent blue">
+            <div class="hd"><span class="dot2" id="tDefDot"></span>蓝方 · 传统防守（运维）<span class="st" id="tDefSt">待命</span></div>
+            <div class="desc" id="tDefDesc">IDS 规则告警 → 人工研判 → 手动封禁 → 现场恢复</div>
+            <div class="kb" id="tDefTip">依赖：特征规则 + 人工经验</div>
+          </div>
+        </div>
+        <div class="btnrow">
+          <button class="primary" id="btnTrad">▶ 模拟黑客攻击（传统攻防）</button>
+          <button id="btnTradRep">传统攻防对比</button>
+          <button class="ghost" id="btnTradReset">重置</button>
+        </div>
+        <div id="tStepsWrap"><div id="tSteps"></div></div>
+        <div id="tOutWrap">
+          <div id="tOutHead"><b>传统攻防 · 攻击终端</b><span id="tOutSub">模拟命令行 · 无真实网络访问</span></div>
+          <div id="tOutBody"><div class="hint">点击「模拟黑客攻击（传统攻防）」，模拟一名人工黑客用常见工具完成“扫描 → 爆破 → 漏洞利用 → 横向 → 改写 PLC”的传统攻击链，以及规则+人工防守的处置过程。</div></div>
+        </div>
+      </div>
     </div>
   </main>
 
@@ -345,7 +384,7 @@
 
 <div id="modal">
   <div class="modalBox">
-    <div class="modalHd"><b>都江堰灌区 AI 攻防演练报告</b><div class="spacer"></div>
+    <div class="modalHd"><b id="modalTitle">都江堰灌区 AI 攻防演练报告</b><div class="spacer"></div>
       <button class="ghost" id="btnCloseModal">关闭</button></div>
     <div class="modalBd" id="modalBody"></div>
     <div class="modalFt">
@@ -829,10 +868,12 @@ function buildReport(){
 }
 
 /* ---------------- 报告弹窗 / 下载 ---------------- */
-const modal=document.getElementById('modal'), modalBody=document.getElementById('modalBody');
+const modal=document.getElementById('modal'), modalBody=document.getElementById('modalBody'), modalTitle=document.getElementById('modalTitle');
 let currentReport='';
-function openReport(text){
-  currentReport=text; modalBody.textContent=text; modal.classList.add('show');
+function openReport(text, title){
+  currentReport=text; modalBody.textContent=text;
+  modalTitle.textContent = title || '都江堰灌区 AI 攻防演练报告';
+  modal.classList.add('show');
 }
 document.getElementById('btnCloseModal').onclick=()=>modal.classList.remove('show');
 modal.onclick=(e)=>{ if(e.target===modal) modal.classList.remove('show'); };
@@ -849,12 +890,275 @@ document.getElementById('btnDlHtml').onclick=()=>{
   download('都江堰灌区AI攻防演练报告.html', html, 'text/html;charset=utf-8');
 };
 
+/* ---------------- 传统攻防（模拟黑客攻击）模块 ---------------- */
+const T_ATK = [
+  {key:'t1', short:'T1', name:'外部踩点 · 端口扫描', targets:['attacker','dispatch'],
+   think:'对灌区公网 IP 做全端口扫描与指纹识别，手工翻看返回结果',
+   cmd:'nmap -sS -sV -p- 203.0.113.10 -oN scan.txt',
+   logs:[
+     ['10.99.0.5','黑客终端','执行','nmap -sS -sV -p- 203.0.113.10'],
+     ['203.0.113.10','调度中心门户','暴露面','开放 443(HTTPS)、8443(运维)、502(Modbus 网关)'],
+     ['10.99.0.5','黑客终端','记录','发现门户使用旧版 CMS，登录接口无验证码']
+   ],
+   fx:{alarm:'传统攻击：外部地址正在扫描灌区公网入口', alarmCls:'', phaseText:'攻击态'}},
+  {key:'t2', short:'T2', name:'口令爆破 · 拿到调度账号', targets:['dispatch'],
+   think:'对 SSH / 运维入口做弱口令爆破，命中默认口令后登录',
+   cmd:'hydra -l admin -P rockyou.txt ssh://203.0.113.10 -t 4',
+   logs:[
+     ['10.99.0.5','黑客终端','执行','hydra -l admin -P rockyou.txt ssh://203.0.113.10 -t 4'],
+     ['203.0.113.10','调度中心服务器','爆破成功','admin / 123456（21 秒命中，无锁定策略）'],
+     ['10.10.1.21','调度中心终端','登录','境外 IP 22:14 登录成功，未触发多因素认证']
+   ],
+   fx:{alarm:'传统攻击：调度中心检测到境外 IP 异常登录', alarmCls:'', phaseText:'攻击态'}},
+  {key:'t3', short:'T3', name:'漏洞利用 · Web 提权', targets:['dispatch'],
+   think:'利用后台文件上传漏洞写入 webshell，再提权读取本地运维配置',
+   cmd:'curl -F "file=@shell.jsp" https://203.0.113.10/admin/upload',
+   logs:[
+     ['10.99.0.5','黑客终端','执行','curl -F "file=@shell.jsp" https://203.0.113.10/admin/upload'],
+     ['10.10.1.21','调度中心服务器','写文件','shell.jsp 上传成功，可执行系统命令'],
+     ['10.10.1.21','调度中心服务器','提权','读取本地运维配置，得到工控网段 10.10.1.0/24']
+   ],
+   fx:{alarm:'传统攻击：调度中心服务器被写入 webshell', alarmCls:'', phaseText:'攻击态'}},
+  {key:'t4', short:'T4', name:'内网横向 · 摸到控制网', targets:['fw','sw','hmi'],
+   think:'扫描内网段，利用宽放的运维会话跳进控制网、定位 PLC 寄存器',
+   cmd:'fscan -h 10.10.1.0/24 -p 502,22,3389,80',
+   logs:[
+     ['10.99.0.5','黑客终端','执行','fscan -h 10.10.1.0/24 -p 502,22,3389,80'],
+     ['10.10.1.30','控制网交换机','扫描','发现工业防火墙仅放行调度中心→控制网运维会话'],
+     ['10.10.1.31','现场 HMI','复用会话','利用运维人员 RDP 会话跳转，进入 HMI 操作员站'],
+     ['10.10.1.40','闸门 PLC','识别','Modbus/TCP 502 无认证，保持寄存器 40001/40002/40003 可写']
+   ],
+   fx:{alarm:'传统攻击：控制网出现内网扫描与异常会话', alarmCls:'', phaseText:'攻击态'}},
+  {key:'t5', short:'T5', name:'改写寄存器 · 冻结阀门开闸', targets:['plc_gate','plc_valve'],
+   think:'用现成 Modbus 工具向 40001/40002/40003 写值：阀门 0%、闸门 100%',
+   cmd:'python3 modbus_write.py --host 10.10.1.41 --reg 40001=0 --reg 40002=100',
+   logs:[
+     ['10.99.0.5','黑客终端','执行','python3 modbus_write.py --host 10.10.1.41 --reg 40001=0 --reg 40002=100'],
+     ['10.10.1.41','阀门 PLC','写寄存器','40001=0 → 调节阀开度设定为 0%，阀门冻结'],
+     ['10.10.1.42','闸门 PLC','写寄存器','40002=100 → 节制闸全开；40003=78 掩盖过流'],
+     ['10.10.1.50','水情监测','流量变化','干渠流量 42 → 78 m³/s']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'检测到异常指令：阀门冻结 · 闸门开启', alarmCls:'', phaseText:'攻击态'}},
+  {key:'t6', short:'T6', name:'物理后果 · 流量越限', targets:['mon'],
+   think:'核对物理效果：干渠流量 42 → 78 m³/s，超警戒；黑客清理日志退出',
+   cmd:null,
+   logs:[
+     ['10.10.1.50','水情监测','流量越限','干渠流量 42 → 78 m³/s，超警戒流量'],
+     ['10.10.1.50','水情监测','水位上涨','下游渠道水位快速抬升'],
+     ['10.99.0.5','黑客终端','攻击完成','清空登录日志后断开连接，传统攻击链完成']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'surge', alarm:'紧急：干渠流量 78 m³/s 超警戒 · 阀门冻结', alarmCls:'', phaseText:'攻击态'}}
+];
+
+const T_DEF = [
+  {key:'td1', short:'TD1', name:'IDS 告警 · 人工研判', targets:['fw','mon'],
+   think:'IDS 触发大量扫描告警，值班员在工单里排队确认',
+   logs:[
+     ['10.20.1.10','IDS 入侵检测','告警','端口扫描告警 1,873 条，需人工逐条研判'],
+     ['10.20.1.10','值班台','研判','初判“扫描常见、先观察”，未升级处置'],
+     ['10.20.1.12','安全运维','排查','登录告警分散在 VPN / 堡垒机 / 主机日志，需逐台比对']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'传统防守：IDS 大量告警，值班员人工研判中', alarmCls:'info', phaseText:'防御态'}},
+  {key:'td2', short:'TD2', name:'异常确认 · 人工回拨', targets:['dispatch','fw','hmi'],
+   think:'联系调度中心核实登录，手动准备防火墙 ACL',
+   logs:[
+     ['10.20.1.12','安全运维','确认','电话联系调度中心，10 分钟后确认“无人登录”'],
+     ['10.20.1.20','工业防火墙','准备封禁','手写 ACL 封禁 10.99.0.5，但攻击会话已跳到内网'],
+     ['10.10.1.31','现场 HMI','发现','现场操作员发现画面显示阀门冻结']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'传统防守：人工核实中，尚未切断攻击通道', alarmCls:'info', phaseText:'防御态'}},
+  {key:'td3', short:'TD3', name:'手工阻断 · 逐段关停', targets:['fw','sw','dispatch'],
+   think:'手工封禁外网 IP、关闭映射、断开现场远程会话',
+   logs:[
+     ['10.20.1.20','工业防火墙','执行','手工封禁外部 IP，并关闭 8443 运维映射'],
+     ['10.20.1.30','控制网交换机','执行','手动断开现场 HMI 远程会话（需现场配合）'],
+     ['10.20.1.20','安全运维','耗时','从告警到切断攻击通道，人工处置约 18 分钟']
+   ],
+   fx:{valve:'frozen', gate:'open', water:'fast', alarm:'传统防守：攻击通道已手工切断，准备恢复现场', alarmCls:'info', phaseText:'防御态'}},
+  {key:'td4', short:'TD4', name:'现场恢复 · 手工回写', targets:['plc_gate','plc_valve','mon'],
+   think:'运维到现场 HMI 手动把 40001/40002/40003 回写为正常值',
+   logs:[
+     ['10.20.1.40','现场运维','操作','HMI 手动回写 40001=65，40002=0，40003=42'],
+     ['10.10.1.41','阀门 PLC','执行','阀门恢复开度 65%，节制闸关闭'],
+     ['10.10.1.50','水情监测','恢复','干渠流量回落 42 m³/s']
+   ],
+   fx:{valve:'thaw', gate:'closed', water:'normal', alarm:'传统防守：现场手工回写完成，系统恢复', alarmCls:'info', phaseText:'防御态'}},
+  {key:'td5', short:'TD5', name:'复盘整改 · 人工加固', targets:['dispatch','fw','sw'],
+   think:'补丁、改弱口令、关闭 502 端口映射，形成人工整改单',
+   logs:[
+     ['10.20.1.60','安全运维','整改单','下发补丁与弱口令整改，关闭 502 端口公网映射'],
+     ['10.20.1.61','安全运维','复盘','本次从告警到恢复耗时以分钟计，仍靠个人经验'],
+     ['10.20.1.62','演练平台','复盘完成','传统防守：恢复平稳（无自动语义检测能力）']
+   ],
+   fx:{valve:'normal', gate:'closed', water:'normal', alarm:null, alarmCls:'ok', phaseText:'恢复态'}}
+];
+
+const tradState = {running:false, stepIndex:-1, kind:'attack', atkDone:new Set(), defDone:new Set(), timers:[], startTs:null};
+let activeModule='ai';
+
+const tStepsBox=document.getElementById('tSteps');
+const tOutBody=document.getElementById('tOutBody');
+const tOutSub=document.getElementById('tOutSub');
+
+function renderTradSteps(){
+  tStepsBox.innerHTML='';
+  const all=[...T_ATK.map(s=>({s,m:'a'})), ...T_DEF.map(s=>({s,m:'d'}))];
+  all.forEach(({s,m})=>{
+    const done = m==='a' ? tradState.atkDone.has(s.key) : tradState.defDone.has(s.key);
+    const d=document.createElement('div');
+    d.className='step '+m+(done?' done':'')+((tradState.kind===(m==='a'?'attack':'defense')&&tradState.stepIndex=== (m==='a'?T_ATK:T_DEF).indexOf(s))?' active':'');
+    d.innerHTML='<span class="id">'+s.short+'</span><span class="tx">'+(m==='a'?'攻':'守')+' · '+s.name+'</span>';
+    tStepsBox.appendChild(d);
+  });
+}
+function tSetAgent(which, txt, on){
+  if(which==='atk'){ document.getElementById('tAtkSt').textContent=txt; document.getElementById('tAtkDot').classList.toggle('on',on); }
+  else { document.getElementById('tDefSt').textContent=txt; document.getElementById('tDefDot').classList.toggle('on',on); }
+}
+function tStreamText(text, sub, cb){
+  tOutSub.textContent=sub;
+  tOutBody.innerHTML='<pre id="tstream"></pre>';
+  const pre=document.getElementById('tstream');
+  let i=0;
+  const tick=()=>{
+    i+=Math.max(4, Math.round(text.length/45));
+    pre.textContent=text.slice(0,i);
+    tOutBody.scrollTop=tOutBody.scrollHeight;
+    if(i<text.length) tradState.timers.push(setTimeout(tick, 18));
+    else if(cb) cb();
+  };
+  tick();
+}
+function replayTradStep(step, kind, cb){
+  const isAttack = kind==='a';
+  const arr = isAttack ? T_ATK : T_DEF;
+  tradState.kind = isAttack ? 'attack':'defense';
+  tradState.stepIndex = arr.indexOf(step);
+  footStep.textContent = step.short+' · '+step.name;
+  setPhase(isAttack ? 'attack' : (step.key==='td5' ? 'recover' : 'defense'));
+
+  step.targets.forEach(t=>{
+    if(isAttack) setNodeState(t,'compromised',true);
+    else { setNodeState(t,'compromised',false); setNodeState(t,'defended',true); }
+  });
+  highlightEdges(step.targets);
+  applyFx(step.fx);
+
+  if(isAttack){
+    tSetAgent('atk','执行中',true); tSetAgent('def','监听',false);
+    document.getElementById('tAtkDesc').textContent=step.think;
+  } else {
+    tSetAgent('atk','已阻断',false); tSetAgent('def','处置中',true);
+    document.getElementById('tDefDesc').textContent=step.think;
+  }
+
+  let head='〔'+(isAttack?'传统攻防 · 模拟黑客':'传统攻防 · 安全运维')+' · '+step.short+'〕\n'+
+           '步骤：'+step.name+'\n'+'思路：'+step.think+'\n'+
+           '──────────────────────────────\n';
+  if(step.cmd) head += '$ '+step.cmd+'\n';
+  head += step.logs.map(l=>'['+l[0]+'] '+l[1]+' · '+l[2]+'：'+l[3]).join('\n');
+
+  tStreamText(head, '传统攻防 · '+step.short, ()=>{
+    if(isAttack) tradState.atkDone.add(step.key); else tradState.defDone.add(step.key);
+    renderTradSteps();
+    if(cb) cb();
+  });
+  renderTradSteps();
+}
+function clearTradTimers(){ tradState.timers.forEach(t=>clearTimeout(t)); tradState.timers=[]; }
+function setTradBtns(disabled){
+  ['btnTrad','btnTradRep','btnTradReset'].forEach(id=>document.getElementById(id).disabled=disabled);
+}
+function resetTrad(keepOut){
+  clearTradTimers();
+  tradState.running=false; tradState.stepIndex=-1; tradState.kind='attack';
+  tradState.atkDone.clear(); tradState.defDone.clear(); tradState.startTs=null;
+  resetNodes(); applyFx({valve:'normal',gate:'closed',water:'normal',alarm:null}); setPhase('normal');
+  tSetAgent('atk','待命',false); tSetAgent('def','待命',false);
+  document.getElementById('tAtkDesc').textContent='手工扫描 → 口令爆破 → 漏洞利用 → 改写 PLC 寄存器';
+  document.getElementById('tDefDesc').textContent='IDS 规则告警 → 人工研判 → 手封 IP → 现场恢复';
+  footStep.textContent='—';
+  renderTradSteps();
+  if(!keepOut){
+    tOutBody.innerHTML='<div class="hint">点击「模拟黑客攻击（传统攻防）」，模拟一名人工黑客用常见工具完成“扫描 → 爆破 → 漏洞利用 → 横向 → 改写 PLC”的传统攻击链，以及规则+人工防守的处置过程。</div>';
+    tOutSub.textContent='模拟命令行 · 无真实网络访问';
+  }
+  setTradBtns(false);
+}
+function runTrad(){
+  if(tradState.running) return;
+  resetTrad(true);
+  tradState.running=true; setTradBtns(true); tradState.startTs=new Date();
+  tOutBody.innerHTML='<div class="hint">模拟黑客启动：使用 nmap / hydra / modbus 脚本逐步实施传统攻击……</div>';
+  const seq=[]; T_ATK.forEach(s=>seq.push(['a',s])); T_DEF.forEach(s=>seq.push(['d',s]));
+  let i=0;
+  const next=()=>{
+    if(i>=seq.length){ finishTrad(); return; }
+    const [m,s]=seq[i++];
+    replayTradStep(s,m,()=>{ tradState.timers.push(setTimeout(next, 360)); });
+  };
+  tradState.timers.push(setTimeout(next, 500));
+}
+function buildTradReport(){
+  const lines=[];
+  lines.push('传统攻防（模拟黑客攻击） vs AI 智能体攻防 · 对比');
+  lines.push('='.repeat(46));
+  lines.push('场景：都江堰灌区 · 运维终端 → 控制网 → 闸门/阀门 PLC（仿真演示）');
+  lines.push('生成时间：'+new Date().toLocaleTimeString('zh-CN',{hour12:false}));
+  lines.push('');
+  lines.push('一、传统攻防（本模块 · 人工黑客 + 规则/人工防守）');
+  lines.push('• 攻击链（6 步，全部手工执行）：');
+  T_ATK.forEach(s=>lines.push('  '+s.short+' '+s.name));
+  lines.push('• 防守链（5 步，规则告警 + 人工处置）：');
+  T_DEF.forEach(s=>lines.push('  '+s.short+' '+s.name));
+  lines.push('• 痛点：依赖个人经验、告警噪声大、响应以分钟计；');
+  lines.push('        单点规则只看特征，不理解“阀门 0% + 流量 78 m³/s”的工艺语义矛盾。');
+  lines.push('');
+  lines.push('二、AI 智能体攻防（另一标签页）');
+  lines.push('• 攻击：AI 自动编排 4 步攻击链（侦察 → 横向 → 语义级指令篡改 → 效果验证）');
+  lines.push('• 防守：语义异常检测 → 隔离阻断 → 基线回写 → 策略入库，秒级闭环');
+  lines.push('• 价值：可编排、可复现、可度量——把“会不会”变成“演给客户看”');
+  lines.push('');
+  lines.push('三、一句话');
+  lines.push('传统攻防比“人有没有经验”，AI 攻防比“智能体能不能自动编排攻防闭环”。');
+  lines.push('');
+  lines.push('（本模块为离线演示脚本，不发起任何真实扫描或攻击）');
+  return lines.join('\n');
+}
+function finishTrad(){
+  tradState.running=false; setTradBtns(false);
+  setPhase('recover'); applyFx({valve:'normal',gate:'closed',water:'normal',alarm:'传统攻防演练结束：系统恢复',alarmCls:'ok'});
+  tSetAgent('atk','已完成',false); tSetAgent('def','已完成',false);
+  renderTradSteps();
+  tOutSub.textContent='传统攻防完成 · 已生成对比报告';
+  openReport(buildTradReport(), '传统攻防 vs AI 智能体攻防 · 对比');
+}
+function switchModule(m){
+  if(m===activeModule) return;
+  if(state.running || tradState.running) return;
+  activeModule=m;
+  document.getElementById('panelAI').style.display = m==='ai' ? 'flex':'none';
+  document.getElementById('panelTrad').style.display = m==='trad' ? 'flex':'none';
+  document.getElementById('tabAI').classList.toggle('active', m==='ai');
+  document.getElementById('tabTrad').classList.toggle('active', m==='trad');
+  // 共享场景/拓扑复位；左侧拓扑的攻击方节点名字随模块切换
+  resetAll(true); resetTrad(true);
+  const lbl=document.querySelector('#n-attacker .lbl'), sub=document.querySelector('#n-attacker .sub');
+  if(lbl) lbl.textContent = m==='ai' ? '红方 AI' : '黑客终端';
+  if(sub) sub.textContent = m==='ai' ? '攻防演练机' : '模拟攻击机';
+}
+
 /* ---------------- 按钮绑定 ---------------- */
 document.getElementById('btnDuel').onclick=runDuel;
 document.getElementById('btnAtk').onclick=()=>{ if(state.running) return; renderCards(KB.attack,'attack'); };
 document.getElementById('btnDef').onclick=()=>{ if(state.running) return; renderCards(KB.defense,'defense'); };
 document.getElementById('btnRep').onclick=()=>{ if(state.running) return; openReport(buildReport()); };
 document.getElementById('btnReset').onclick=()=>resetAll();
+document.getElementById('tabAI').onclick=()=>switchModule('ai');
+document.getElementById('tabTrad').onclick=()=>switchModule('trad');
+document.getElementById('btnTrad').onclick=runTrad;
+document.getElementById('btnTradRep').onclick=()=>{ if(tradState.running) return; openReport(buildTradReport(), '传统攻防 vs AI 智能体攻防 · 对比'); };
+document.getElementById('btnTradReset').onclick=()=>resetTrad();
 function footFlowInit(){ footFlow.textContent='阀门开度 65% / 闸门关闭 / 流量 42 m³/s'; }
 
 /* ---------------- 时钟 ---------------- */
@@ -868,7 +1172,7 @@ function tickClock(){
 setInterval(tickClock,1000); tickClock();
 
 /* ---------------- 初始化 ---------------- */
-initTopo(); resetAll();
+initTopo(); resetAll(); resetTrad(); renderTradSteps();
 </script>
 </body>
 </html>
