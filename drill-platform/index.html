@@ -180,6 +180,76 @@
   .modalBd{flex:1; overflow:auto; padding:14px 18px; font-size:12.5px; line-height:1.75; white-space:pre-wrap; color:#d3e9fb;}
   .modalFt{display:flex; gap:8px; justify-content:flex-end; padding:10px 16px; border-top:1px solid var(--line);}
   ::-webkit-scrollbar{width:7px; height:7px;} ::-webkit-scrollbar-thumb{background:#1e4b7a; border-radius:4px;}
+
+  /* ---------- 视图切换按钮 ---------- */
+  .viewToggle{display:inline-flex; align-items:center; gap:5px; padding:5px 10px; font-size:12px;
+    border:1px solid var(--cyan-dim); border-radius:6px; background:rgba(57,208,255,.1); color:#cdefff; white-space:nowrap;}
+  .viewToggle:hover{background:rgba(57,208,255,.2); border-color:var(--cyan);}
+
+  /* ---------- 手机版拓扑（桌面版隐藏） ---------- */
+  #mobTopo{display:none;}
+  .mnode{display:inline-flex; align-items:center; gap:4px; padding:6px 9px; border:1px solid #2a5f92; border-radius:6px;
+    background:rgba(10,34,62,.94); color:#bfe3ff; font-size:12.5px; white-space:nowrap; transition:all .3s;}
+  .mnode .ico{font-size:13px; line-height:1;}
+  .mnode.attacker{border-color:rgba(255,77,94,.7); background:rgba(60,12,22,.9);}
+  .mnode.compromised{border-color:var(--red); background:rgba(70,12,24,.94); color:#ffb3ba; box-shadow:0 0 12px rgba(255,77,94,.5);}
+  .mnode.defended{border-color:var(--green); background:rgba(8,54,34,.94); color:#a7f5cd; box-shadow:0 0 10px rgba(53,224,138,.35);}
+  .mnode.pulse{animation:nodePulse .9s infinite;}
+
+  /* ---------- 手机版布局 ---------- */
+  html.mobile, html.mobile body{width:100%; height:auto; min-height:100%; overflow-x:hidden; overflow-y:auto;
+    -webkit-overflow-scrolling:touch;}
+  html.mobile body{font-size:14px; background:#061324;}
+  html.mobile #app{height:auto; min-height:100dvh; min-height:100vh;}
+  html.mobile header{height:auto; flex:0 0 auto; flex-wrap:wrap; gap:8px; padding:10px 12px; position:sticky; top:0; z-index:40;}
+  html.mobile h1{font-size:15px; letter-spacing:.5px; white-space:normal;}
+  html.mobile .brand .mark{width:26px; height:26px; font-size:12px;}
+  html.mobile .brand{gap:7px; flex:0 1 auto; min-width:0;}
+  html.mobile header .spacer{display:none;}
+  html.mobile header .tag{font-size:10px; padding:2px 6px; order:3;}
+  html.mobile header .tag.new{display:none;}
+  html.mobile .clock{display:none;}
+  html.mobile .viewToggle{padding:8px 12px; font-size:13px; order:2; margin-left:auto;}
+  html.mobile main{flex:1 1 auto; flex-direction:column; min-height:0; overflow:visible;}
+  html.mobile #left{flex:0 0 auto; padding:8px 10px 4px; gap:8px;}
+  html.mobile #right{flex:0 0 auto; width:auto; padding:4px 10px 12px; gap:8px;}
+  html.mobile .card{border-radius:9px;}
+  html.mobile #sceneWrap{flex:0 0 auto; height:auto; display:block; padding:28px 2px 4px;}
+  html.mobile #sceneWrap .cap{font-size:11px; left:10px; top:8px; letter-spacing:.3px;}
+  html.mobile #scenePhase{right:8px; top:30px; font-size:10.5px; padding:2px 8px;}
+  html.mobile #alarm{top:56px; font-size:11px; padding:3px 10px; max-width:92%;}
+  html.mobile #photoThumb{display:none;}
+  html.mobile #scene{width:100%; height:auto; aspect-ratio:900/340;}
+  html.mobile #scene .lbl{font-size:18px;}
+  html.mobile #scene .lbl2{font-size:15px;}
+  html.mobile #waterText{font-size:18px;}
+  html.mobile .phasebar{display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px;}
+  html.mobile .ph{font-size:11px; padding:6px 8px; gap:6px;}
+  html.mobile .ph .num{width:16px; height:16px; font-size:9px;}
+  html.mobile #topoWrap{flex:0 0 auto; min-height:0; padding:26px 0 10px;}
+  html.mobile #topoWrap .cap{font-size:11px; left:10px; top:8px; letter-spacing:.3px;}
+  html.mobile #topoBox{display:none;}
+  html.mobile #mobTopo{display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 10px;}
+  html.mobile .modeTabs .mtab{padding:10px 8px; font-size:13px;}
+  html.mobile .agents{flex-direction:column; gap:6px;}
+  html.mobile .agent{padding:8px 10px;}
+  html.mobile .agent .hd{font-size:13px;}
+  html.mobile .agent .desc{height:auto; font-size:12px;}
+  html.mobile .agent .kb{font-size:11px;}
+  html.mobile .btnrow{gap:8px;}
+  html.mobile .btnrow button{flex:1 1 42%; padding:11px 10px; font-size:13.5px;}
+  html.mobile #btnDuel, html.mobile #btnTrad{flex:1 1 100%; padding:13px 10px; font-size:15px;}
+  html.mobile #stepsWrap, html.mobile #tStepsWrap{max-height:180px;}
+  html.mobile .step{padding:8px 10px;}
+  html.mobile .step .tx{font-size:12.5px;}
+  html.mobile #outWrap, html.mobile #tOutWrap{flex:0 0 auto; height:46vh; min-height:240px;}
+  html.mobile #outBody, html.mobile #tOutBody{font-size:12px; padding:10px;}
+  html.mobile .kbcard .t{font-size:13px;}
+  html.mobile .kbcard .b{font-size:12px;}
+  html.mobile footer{flex:0 0 auto; flex-wrap:wrap; height:auto; padding:8px 12px; gap:6px 12px; font-size:10.5px;}
+  html.mobile footer .spacer{display:none;}
+  html.mobile .modalBox{width:94vw; max-height:88vh;}
+  html.mobile .modalBd{font-size:12px; padding:12px;}
 </style>
 </head>
 <body>
@@ -189,6 +259,7 @@
     <span class="tag new">AI 攻防 · 红蓝智能体自主对抗</span>
     <span class="tag local" id="kbBadge">本地知识库 v1.0 · 0 云端调用</span>
     <div class="spacer"></div>
+    <button class="viewToggle" id="btnView" title="切换电脑版 / 手机版视图">📱 手机版</button>
     <span class="clock" id="clock">--:--:--</span>
   </header>
 
@@ -305,6 +376,7 @@
 
       <div class="card" id="topoWrap">
         <div class="cap">攻防路径拓扑 · 调度中心 → 控制网 → PLC / 闸门 / 阀门</div>
+        <div id="mobTopo"></div>
         <div id="topoBox">
           <svg id="topoSvg" viewBox="0 0 900 210" preserveAspectRatio="none">
             <g id="edges"></g>
@@ -584,18 +656,30 @@ function initTopo(){
     const d=document.createElement('div');
     d.className='node'+(n.cls?' '+n.cls:'');
     d.id='n-'+n.id;
+    d.dataset.node=n.id;
     d.style.left=(n.x/900*100)+'%';
     d.style.top=(n.y/210*100)+'%';
     d.innerHTML='<div class="box"><span class="ico">'+n.ico+'</span><span class="lbl">'+n.label+'</span></div><div class="sub">'+n.sub+'</div>';
     nodesBox.appendChild(d);
   });
+  // 手机版拓扑：同一批节点以可换行标签呈现（宽度不够时不重叠）
+  const mob=document.getElementById('mobTopo');
+  if(mob){
+    mob.innerHTML='';
+    NODES.forEach(n=>{
+      const d=document.createElement('div');
+      d.className='mnode'+(n.cls?' '+n.cls:'');
+      d.dataset.node=n.id;
+      d.innerHTML='<span class="ico">'+n.ico+'</span><span class="mlbl">'+n.label+'</span>';
+      mob.appendChild(d);
+    });
+  }
 }
 function setNodeState(id,cls,on){
-  const el=document.getElementById('n-'+id); if(!el) return;
-  el.classList.toggle(cls,on);
+  document.querySelectorAll('[data-node="'+id+'"]').forEach(el=>el.classList.toggle(cls,on));
 }
 function resetNodes(){
-  NODES.forEach(n=>{ const el=document.getElementById('n-'+n.id); if(el) el.classList.remove('compromised','defended','pulse'); });
+  document.querySelectorAll('[data-node]').forEach(el=>el.classList.remove('compromised','defended','pulse'));
   document.querySelectorAll('#edges line').forEach(l=>{l.setAttribute('stroke','#1e4b7a'); l.setAttribute('stroke-opacity','.8');});
 }
 function highlightEdges(targets){
@@ -1147,8 +1231,8 @@ function switchModule(m){
   document.getElementById('tabTrad').classList.toggle('active', m==='trad');
   // 共享场景/拓扑复位；左侧拓扑的攻击方节点名字随模块切换
   resetAll(true); resetTrad(true);
-  const lbl=document.querySelector('#n-attacker .lbl'), sub=document.querySelector('#n-attacker .sub');
-  if(lbl) lbl.textContent = m==='ai' ? '红方 AI' : '黑客终端';
+  document.querySelectorAll('[data-node="attacker"] .lbl, [data-node="attacker"] .mlbl').forEach(el=>{ el.textContent = m==='ai' ? '红方 AI' : '黑客终端'; });
+  const sub=document.querySelector('#n-attacker .sub');
   if(sub) sub.textContent = m==='ai' ? '攻防演练机' : '模拟攻击机';
 }
 
@@ -1174,6 +1258,21 @@ function tickClock(){
   clockEl.textContent='2026-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' 周'+wd+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
 }
 setInterval(tickClock,1000); tickClock();
+
+/* ---------------- 电脑版 / 手机版切换 ---------------- */
+const viewBtn=document.getElementById('btnView');
+function applyView(mobile, save){
+  document.documentElement.classList.toggle('mobile', !!mobile);
+  document.body.classList.toggle('mobile', !!mobile);
+  viewBtn.textContent = mobile ? '🖥 电脑版' : '📱 手机版';
+  if(save){ try{ localStorage.setItem('drillView', mobile?'mobile':'desktop'); }catch(e){} }
+}
+viewBtn.onclick=()=>{ applyView(!document.documentElement.classList.contains('mobile'), true); window.scrollTo(0,0); };
+(function initView(){
+  let saved=null; try{ saved=localStorage.getItem('drillView'); }catch(e){}
+  const mobile = saved ? saved==='mobile' : (window.innerWidth<=820 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent));
+  applyView(mobile, false);
+})();
 
 /* ---------------- 初始化 ---------------- */
 initTopo(); resetAll(); resetTrad(); renderTradSteps();
